@@ -23,7 +23,7 @@ export async function sendPush(message: PushMessage): Promise<number> {
       await sendNotification(
         { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
         JSON.stringify({ ...message, url: '/' }),
-        { vapidDetails: { subject: vapidSubject, publicKey: vapidPublicKey, privateKey: vapidPrivateKey }, TTL: 24 * 60 * 60, urgency: 'normal' },
+        { vapidDetails: { subject: vapidSubject, publicKey: vapidPublicKey, privateKey: vapidPrivateKey }, TTL: 24 * 60 * 60, urgency: 'normal', timeout: 5_000 },
       )
       delivered++
     }

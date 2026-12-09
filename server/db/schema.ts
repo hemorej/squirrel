@@ -137,3 +137,9 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
   auth: text().notNull(),
   createdAt: createdAt(),
 })
+
+// When each scheduled job last finished, so a restart neither repeats nor skips one.
+export const jobRuns = pgTable('job_runs', {
+  name: text().primaryKey(),
+  lastRunOn: date().notNull(),
+})
