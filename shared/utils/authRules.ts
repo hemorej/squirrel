@@ -2,6 +2,7 @@
 const PUBLIC_API = new Set([
   '/api/webauthn/register',
   '/api/webauthn/authenticate',
+  '/api/health', // for the deploy's health check; says only ok or not
   '/api/_auth/session', // reading or clearing your own cookie
 ])
 

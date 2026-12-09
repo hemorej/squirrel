@@ -41,5 +41,6 @@ export default defineEventHandler(async (event) => {
     return true
   })
   getLogger('entries').info('entries.updated', { requestId: event.context.requestId, entryId: id, remembered })
+  await alertsAfterEntry(values.bucketId)
   return { remembered }
 })
