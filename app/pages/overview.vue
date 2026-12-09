@@ -17,7 +17,7 @@ const bucketOf = (id: number) => ent.value?.buckets.find(b => b.id === id)
 const subName = (id: number | null) => ent.value?.subcategories.find(s => s.id === id)?.name
 const recent = computed(() => ent.value?.entries.slice(0, 5) ?? [])
 
-// "Needs a look": overspent, behind pace, or sitting in Other
+// "Needs a look": overspent or behind pace
 const attention = computed(() => {
   const items: { key: string, icon: string, tone: string, title: string, detail: string, to: string, action: string }[] = []
   for (const b of active.value) {
@@ -30,7 +30,6 @@ const attention = computed(() => {
       if (gap > b.savings.targetCents * 0.1) items.push({ key: `s${b.id}`, icon: 'i-heroicons-arrow-trending-down', tone: 'bg-pumpkin-tint text-pumpkin-text', title: `${b.name} is ${dollars(gap)} behind pace`, detail: `${dollars(b.savings.progressCents)} saved, about ${dollars(b.savings.progressCents + gap)} expected by now`, to: '/buckets', action: 'Open bucket' })
     }
   }
-  if (otherEntries.value.length) items.push({ key: 'other', icon: 'i-heroicons-information-circle', tone: 'bg-oat text-pine', title: `${dollars(otherCents.value)} is sitting in Other`, detail: `${otherEntries.value.length === 1 ? 'One entry' : `${otherEntries.value.length} entries`}`, to: '/entries', action: 'Sort it' })
   return items
 })
 </script>
@@ -47,7 +46,7 @@ const attention = computed(() => {
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
-      <BucketCard v-for="b in active" :key="b.id" :bucket="b" :today="today" :other-count="otherEntries.length" :other-cents="otherCents" />
+      <BucketCard v-for="b in active" :key="b.id" :bucket="b" :today="today" :other-cents="otherCents" />
     </div>
 
     <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">

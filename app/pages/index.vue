@@ -123,7 +123,6 @@ const usedLine = computed(() => {
   return ''
 })
 const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${barPercent.value}% used, ${state.value.label}` : ''))
-const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : undone.value ? 'tucked' : result.value?.status === 'clarify' ? 'asking' : result.value ? (state.value?.overspent ? 'concerned' : 'stashed') : 'ready')
 </script>
 
 <template>
@@ -136,15 +135,15 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
     <div class="mt-auto flex flex-col gap-4 pt-8" aria-live="polite">
       <!-- One-time alerts card -->
       <section v-if="push.state.value === 'off' && !result && !busy && !error" class="sticker-card flex items-center gap-3 p-4">
-        <SquirrelMascot pose="ears" :size="84" />
+        <img src="/logo.png" alt="" class="size-20 shrink-0">
         <div class="flex flex-col gap-2"><p class="font-display text-xl">Want a nudge when a bucket runs low?</p>
           <UButton icon="i-heroicons-bell" size="xl" @click="push.enable()">Enable alerts</UButton></div>
       </section>
 
-      <div v-if="busy" class="flex items-center gap-3"><SquirrelMascot pose="sending" :size="96" /><p class="font-display text-xl">Stashing it…</p></div>
+      <div v-if="busy" class="flex items-center gap-3"><img src="/logo.png" alt="" class="size-20 shrink-0"><p class="flex items-center gap-2 font-display text-xl text-lake-text"><UIcon name="i-heroicons-clock" class="size-5" />Stashing it…</p></div>
 
       <div v-else-if="error" class="sticker-card flex items-start gap-3 p-4" role="alert">
-        <SquirrelMascot pose="oops" :size="84" />
+        <img src="/logo.png" alt="" class="size-20 shrink-0">
         <div class="flex flex-col gap-1">
           <p class="flex items-center gap-1 font-display text-xl text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Nothing was recorded.</p>
           <p class="text-sm text-moss">{{ error }} Your text is still here.</p>
@@ -153,19 +152,21 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
       </div>
 
       <div v-else-if="result && undone" class="sticker-card flex items-center gap-3 p-4">
-        <SquirrelMascot pose="tucked" :size="84" />
-        <p class="font-display text-xl">Removed. Your text is back in the box.</p>
+        <img src="/logo.png" alt="" class="size-20 shrink-0">
+        <p class="flex items-start gap-2 font-display text-xl"><UIcon name="i-heroicons-arrow-uturn-left" class="mt-1 size-5 shrink-0" />Removed. Your text is back in the box.</p>
       </div>
 
       <div v-else-if="result?.status === 'clarify'" class="sticker-card flex items-start gap-3 p-4">
-        <SquirrelMascot pose="asking" :size="84" />
-        <p class="whitespace-pre-line font-display text-xl">{{ result.reply }}</p>
+        <img src="/logo.png" alt="" class="size-20 shrink-0">
+        <p class="flex items-start gap-2 font-display text-xl text-lake-text"><UIcon name="i-heroicons-question-mark-circle" class="mt-1 size-5 shrink-0" /><span class="whitespace-pre-line">{{ result.reply }}</span></p>
       </div>
 
-      <div v-else-if="result" class="relative mt-10">
-        <SquirrelMascot :pose="state?.overspent ? 'concerned' : 'stashed'" :size="96" class="absolute -top-[4.5rem] right-3" />
+      <div v-else-if="result">
         <section class="sticker-card flex flex-col gap-3 p-5">
-          <p class="flex items-center gap-2 font-display text-2xl"><UIcon name="i-heroicons-check-circle" class="size-7 text-leaf-fill" />Stashed!</p>
+          <div class="flex items-center justify-between gap-3">
+            <p class="flex items-center gap-2 font-display text-2xl" :class="state?.overspent ? 'text-tomato-text' : 'text-leaf-text'"><UIcon :name="state?.overspent ? 'i-heroicons-exclamation-triangle' : 'i-heroicons-check-circle'" class="size-7" />Stashed!</p>
+            <img src="/logo.png" alt="" class="size-14 shrink-0">
+          </div>
           <template v-if="sm">
             <p><span class="num text-4xl">{{ signedAmount(sm.type, sm.amountCents) }}</span> <span v-if="sm.merchant" class="ml-1 text-xl font-extrabold">{{ sm.merchant }}</span></p>
             <p class="text-moss">{{ shortDate(sm.occurredOn) }} · {{ sm.bucket }}<template v-if="sm.subcategory"> › {{ sm.subcategory }}</template> · {{ typeLabel[sm.type]?.label }}</p>

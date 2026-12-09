@@ -9,7 +9,7 @@ interface B {
   spend: { spentCents: number, availableCents: number, percent: number | null } | null
   savings: { progressCents: number, targetCents: number, totalCents: number, percent: number | null } | null
 }
-const props = defineProps<{ bucket: B, today: string, otherCount?: number, otherCents?: number }>()
+const props = defineProps<{ bucket: B, today: string, otherCents?: number }>()
 
 const elapsed = computed(() => elapsedPercent(props.bucket.period ?? 'yearly', props.today))
 const sp = computed(() => props.bucket.spend)
@@ -26,15 +26,10 @@ const subs = computed(() => props.bucket.subcategories.filter(s => !s.archived))
 </script>
 
 <template>
-  <!-- Other: dashed, no bar -->
+  <!-- Other: dashed, just the amount -->
   <section v-if="bucket.isFallback" class="rounded-2xl border-[2.5px] border-dashed border-pine p-6">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 class="text-2xl">{{ bucket.name }}</h2>
-      <span class="text-sm text-moss">No budget</span>
-    </div>
-    <p class="mt-3"><span class="num text-4xl">{{ dollars(otherCents ?? 0) }}</span> <span class="text-moss">tracked</span></p>
-    <div class="mt-3"><StatusChip :status="NO_BUDGET" /></div>
-    <p v-if="otherCount" class="mt-3 flex items-center gap-2 text-sm"><UIcon name="i-heroicons-information-circle" class="size-5" />{{ otherCount === 1 ? 'One entry is' : `${otherCount} entries are` }} waiting to be sorted into a bucket.</p>
+    <h2 class="text-2xl">{{ bucket.name }}</h2>
+    <p class="num mt-3 text-4xl">{{ dollars(otherCents ?? 0) }}</p>
   </section>
 
   <section v-else class="sticker-card p-6">

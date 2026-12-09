@@ -70,8 +70,15 @@ const archive = (b: Bucket, archived: boolean) => attempt(async () => {
 
 const addSub = (b: Bucket) => attempt(async () => {
   const form = subForms[b.id]!
-  await call(`/api/buckets/${b.id}/subcategories`, 'POST', { name: form.name, description: form.description || null })
+  const { uncategorized } = await call(`/api/buckets/${b.id}/subcategories`, 'POST', { name: form.name, description: form.description || null }) as { uncategorized: number }
   Object.assign(form, { name: '', description: '' })
+  const waiting = uncategorized === 1 ? 'one entry' : `${uncategorized} entries`
+  if (!uncategorized || !confirm(`Subcategory added. Re-categorize ${waiting} in ${b.name} without a subcategory?`)) return 'Subcategory added.'
+  await refresh() // show the new subcategory while Claude works
+  message.value = 'Re-categorizing…'
+  const { checked, updated } = await call(`/api/buckets/${b.id}/recategorize`, 'POST', {}) as { checked: number, updated: number }
+  const rest = uncategorized > checked ? ` Only the newest ${checked} were checked.` : ''
+  return `Re-categorized ${updated} of ${checked} ${checked === 1 ? 'entry' : 'entries'}.${rest}`
 })
 const renameSub = (id: number, current: string) => attempt(async () => {
   const name = prompt('New name', current)?.trim()
