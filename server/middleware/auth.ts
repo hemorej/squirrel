@@ -4,7 +4,7 @@ const allowSignInAttempt = createRateLimiter(20, 60_000)
 
 export default defineEventHandler(async (event) => {
   if (event.path.startsWith('/api/webauthn/')) {
-    // X-Real-IP is set by nginx; the app port is not reachable from outside
+    // X-Real-IP is set by nginx; the app listens on loopback only (HOST in infra/supervisord.conf)
     const ip = getRequestHeader(event, 'x-real-ip') ?? event.node.req.socket.remoteAddress ?? 'unknown'
     if (!allowSignInAttempt(ip)) throw createError({ statusCode: 429, statusMessage: 'Too many attempts. Wait a minute.' })
   }

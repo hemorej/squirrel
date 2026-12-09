@@ -14,16 +14,21 @@ export function needsSession(requestPath: string): boolean {
   return isApi && !PUBLIC_API.has(path)
 }
 
-/** Fixed-window counter: true while `key` has made at most `limit` calls in the window. */
-export function createRateLimiter(limit: number, windowMs: number) {
+/**
+ * Fixed-window counter: true while `key` has made at most `limit` calls in the window.
+ * Past `maxKeys` keys, expired ones are dropped; if that is not enough, new keys are refused until
+ * some expire. Counts are never reset early, so many addresses cannot wipe each other's limits.
+ */
+export function createRateLimiter(limit: number, windowMs: number, maxKeys = 10_000) {
   const hits = new Map<string, { count: number, resetAt: number }>()
   return (key: string, now = Date.now()): boolean => {
-    if (hits.size > 10_000) hits.clear()
     const hit = hits.get(key)
-    if (!hit || now >= hit.resetAt) {
-      hits.set(key, { count: 1, resetAt: now + windowMs })
-      return true
+    if (hit && now < hit.resetAt) return ++hit.count <= limit
+    if (!hit && hits.size >= maxKeys) {
+      for (const [k, h] of hits) if (now >= h.resetAt) hits.delete(k)
+      if (hits.size >= maxKeys) return false
     }
-    return ++hit.count <= limit
+    hits.set(key, { count: 1, resetAt: now + windowMs })
+    return true
   }
 }

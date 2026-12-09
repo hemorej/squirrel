@@ -15,3 +15,10 @@ test('rate limiter blocks past the limit and resets after the window', () => {
   const allow = createRateLimiter(2, 1000)
   assert.deepEqual([allow('a', 0), allow('a', 1), allow('a', 2), allow('b', 2), allow('a', 1000)], [true, true, false, true, true])
 })
+
+test('rate limiter keeps counting when many keys arrive', () => {
+  const allow = createRateLimiter(1, 1000, 2)
+  assert.deepEqual([allow('a', 0), allow('b', 0), allow('c', 0), allow('a', 1)], [true, true, false, false])
+  // once the window has passed, expired keys make room
+  assert.equal(allow('c', 1000), true)
+})
