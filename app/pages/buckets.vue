@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Plain on purpose: the visual design is being done separately.
+definePageMeta({ layout: 'desktop' })
 import { parseDollars } from '#shared/utils/entryInput'
+import { spendState } from '#shared/utils/status'
 
 const { data, refresh, error: loadError } = await useFetch('/api/buckets')
 type Bucket = NonNullable<typeof data.value>['buckets'][number]
@@ -95,22 +96,25 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
 </script>
 
 <template>
-  <main class="mx-auto max-w-4xl p-6">
-    <h1 class="text-2xl font-semibold">Buckets</h1>
-    <nav class="flex gap-4"><NuxtLink to="/" class="underline">Add an entry</NuxtLink><NuxtLink to="/entries" class="underline">Entries</NuxtLink></nav>
-    <p class="mt-2" aria-live="polite">{{ message }}</p>
-    <p v-if="loadError" class="text-error">Could not load buckets.</p>
+  <div>
+    <h1 class="text-4xl">Buckets</h1>
+    <p class="text-moss">Budgets, goals and the labels inside them.</p>
+    <p class="mt-2 min-h-6 font-bold" aria-live="polite">{{ message }}</p>
+    <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load buckets.</p>
 
-    <section v-for="b in active" :key="b.id" class="mt-6 border p-4">
-      <h2 class="text-xl font-semibold">{{ b.name }}</h2>
+    <section v-for="b in active" :key="b.id" class="sticker-card mt-6 grid gap-1 p-6">
+      <h2 class="text-2xl">{{ b.name }}</h2>
       <p v-if="b.description">{{ b.description }}</p>
 
       <p v-if="b.isFallback">Anything that fits no other bucket lands here. It has no budget and no alerts.</p>
       <template v-else>
-        <p v-if="b.spend">
-          {{ b.period }} budget · {{ formatCents(b.spend.spentCents) }} of {{ formatCents(b.spend.availableCents) }} used
-          <template v-if="b.spend.percent !== null">({{ b.spend.percent }}%)</template><template v-else>(overspent)</template>
-        </p>
+        <template v-if="b.spend">
+          <p class="flex flex-wrap items-center gap-3">
+            <span class="num text-xl">{{ formatCents(b.spend.spentCents) }}</span> of {{ formatCents(b.spend.availableCents) }} used
+            <StatusChip :status="spendState(b.spend.percent, b.spend.spentCents, b.spend.availableCents)" />
+          </p>
+          <p class="text-sm text-moss">{{ b.period === 'monthly' ? 'Unspent or overspent money carries forward within the year.' : 'Resets Jan 1, nothing carries over.' }}</p>
+        </template>
         <p v-if="b.savings">
           yearly target · {{ formatCents(b.savings.progressCents) }} of {{ formatCents(b.savings.targetCents) }}
           <template v-if="b.savings.percent !== null">({{ b.savings.percent }}%)</template>
@@ -118,7 +122,7 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
         </p>
         <form class="mt-2 flex items-end gap-2" @submit.prevent="saveAmount(b)">
           <label>{{ b.kind === 'savings' ? 'Yearly target' : `${b.period === 'yearly' ? 'Yearly' : 'Monthly'} budget` }} ($)
-            <input v-model="amounts[b.id]" :name="`amount-${b.id}`" class="block w-32 border p-1">
+            <input v-model="amounts[b.id]" :name="`amount-${b.id}`" class="field block w-32">
           </label>
           <UButton type="submit" size="sm">Save from this {{ b.period === 'yearly' ? 'year' : 'month' }}</UButton>
         </form>
@@ -126,18 +130,18 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
 
       <div v-if="b.kind === 'savings'" class="mt-3">
         <form class="flex flex-wrap items-end gap-2" @submit.prevent="addSaving(b)">
-          <select v-model="savings[b.id]!.type" class="border p-1">
+          <select v-model="savings[b.id]!.type" class="field">
             <option value="contribution">Add to savings</option>
             <option value="withdrawal">Withdraw</option>
           </select>
-          <label>Amount <input v-model="savings[b.id]!.amount" :name="`saving-${b.id}`" class="block w-28 border p-1"></label>
-          <label>Date <input v-model="savings[b.id]!.occurredOn" type="date" required class="block border p-1"></label>
+          <label>Amount <input v-model="savings[b.id]!.amount" :name="`saving-${b.id}`" class="field block w-28"></label>
+          <label>Date <input v-model="savings[b.id]!.occurredOn" type="date" required class="field block"></label>
           <UButton type="submit" size="sm">Record</UButton>
         </form>
       </div>
 
       <div v-if="!b.isFallback" class="mt-3">
-        <h3 class="font-semibold">Subcategories</h3>
+        <h3 class="font-display text-lg">Subcategories <span class="font-sans text-sm text-moss">(labels only, no budgets)</span></h3>
         <ul>
           <li v-for="s in b.subcategories" :key="s.id" :class="{ 'opacity-50': s.archived }">
             {{ s.name }}<template v-if="s.description"> — {{ s.description }}</template><template v-if="s.archived"> (archived)</template>
@@ -147,8 +151,8 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
           </li>
         </ul>
         <form class="mt-1 flex flex-wrap gap-2" @submit.prevent="addSub(b)">
-          <input v-model="subForms[b.id]!.name" :name="`sub-name-${b.id}`" placeholder="New subcategory" required maxlength="60" class="border p-1">
-          <input v-model="subForms[b.id]!.description" placeholder="What belongs here (optional)" maxlength="300" class="w-64 border p-1">
+          <input v-model="subForms[b.id]!.name" :name="`sub-name-${b.id}`" placeholder="New subcategory" required maxlength="60" class="field">
+          <input v-model="subForms[b.id]!.description" placeholder="What belongs here (optional)" maxlength="300" class="field w-64">
           <UButton type="submit" size="sm">Add</UButton>
         </form>
       </div>
@@ -162,35 +166,35 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
       </div>
     </section>
 
-    <form class="mt-8 grid gap-2 border p-4 sm:grid-cols-2" @submit.prevent="addBucket">
-      <h2 class="text-xl font-semibold sm:col-span-2">Add a bucket</h2>
-      <label>Name <input v-model="created.name" name="new-name" required maxlength="60" class="w-full border p-1"></label>
-      <label>Amount ($) <input v-model="created.amount" name="new-amount" required class="w-full border p-1"></label>
+    <form class="mt-8 grid gap-3 sticker-card p-6 sm:grid-cols-2" @submit.prevent="addBucket">
+      <h2 class="text-2xl sm:col-span-2">Add a bucket</h2>
+      <label>Name <input v-model="created.name" name="new-name" required maxlength="60" class="field w-full"></label>
+      <label>Amount ($) <input v-model="created.amount" name="new-amount" required class="field w-full"></label>
       <label>Kind
-        <select v-model="created.kind" name="new-kind" class="w-full border p-1">
+        <select v-model="created.kind" name="new-kind" class="field w-full">
           <option value="spend">Spending budget</option>
           <option value="savings">Savings target</option>
         </select>
       </label>
       <label>Period
-        <select v-model="created.period" name="new-period" :disabled="created.kind === 'savings'" class="w-full border p-1">
+        <select v-model="created.period" name="new-period" :disabled="created.kind === 'savings'" class="field w-full">
           <option value="yearly">Yearly</option>
           <option value="monthly">Monthly</option>
         </select>
       </label>
       <label class="sm:col-span-2">What belongs here (Claude reads this)
-        <input v-model="created.description" maxlength="300" class="w-full border p-1">
+        <input v-model="created.description" maxlength="300" class="field w-full">
       </label>
       <div><UButton type="submit">Add bucket</UButton></div>
     </form>
 
     <template v-if="archivedBuckets.length">
-      <h2 class="mt-8 text-xl font-semibold">Archived</h2>
+      <h2 class="mt-8 text-2xl">Archived</h2>
       <ul>
         <li v-for="b in archivedBuckets" :key="b.id">
           {{ b.name }} <UButton variant="ghost" size="xs" @click="archive(b, false)">Restore</UButton>
         </li>
       </ul>
     </template>
-  </main>
+  </div>
 </template>

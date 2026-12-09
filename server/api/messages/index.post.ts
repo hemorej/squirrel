@@ -11,7 +11,7 @@ const Body = z.object({ clientId: z.uuid(), text: z.string().trim().min(1).max(5
 // daily cap on Claude calls (resets if the server restarts)
 const allowCall = createRateLimiter(100, 24 * 60 * 60_000)
 
-type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null }
+type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof summarizeEntry>> | null }
 
 export default defineEventHandler(async (event): Promise<Result> => {
   const body = Body.safeParse(await readBody(event))
@@ -85,5 +85,5 @@ export default defineEventHandler(async (event): Promise<Result> => {
   await db.update(messages).set({ reply }).where(eq(messages.id, messageId))
   log.info('messages.recorded', { requestId: event.context.requestId, messageId, entryId })
   await alertsAfterEntry(bucket.id)
-  return { status: 'recorded', reply, entryId }
+  return { status: 'recorded', reply, entryId, summary: await summarizeEntry(entryId) }
 })

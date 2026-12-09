@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// Deliberately plain: the visual design is being done separately.
+import { elapsedPercent } from '#shared/utils/alerts'
+import { NO_BUDGET, savingsState, spendState } from '#shared/utils/status'
 const { clear } = useUserSession()
 const push = usePush()
 
 const text = ref('')
 const busy = ref(false)
 const error = ref('')
-const result = ref<{ status: 'recorded' | 'clarify', reply: string, entryId: number | null } | null>(null)
+const result = ref<{ status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: any } | null>(null)
+let sentText = ''
 const undone = ref(false)
 
 // Resending the same text after a failure reuses the id, so it cannot be recorded twice.
@@ -16,6 +18,7 @@ async function send() {
   const value = text.value.trim()
   if (!value || busy.value) return
   if (attempt?.text !== value) attempt = { text: value, clientId: crypto.randomUUID() }
+  sentText = value
   busy.value = true
   error.value = ''
   result.value = null
@@ -40,6 +43,7 @@ async function undo() {
   try {
     await $fetch(`/api/entries/${id}`, { method: 'DELETE' })
     undone.value = true
+    text.value = sentText // Undo puts the original text back in the box
   }
   catch {
     error.value = 'Undo failed. Try again.'
@@ -50,39 +54,131 @@ async function signOut() {
   await clear()
   await navigateTo('/login')
 }
+
+
+
+// Desktop is for browsing and editing; logging lives on the phone.
+onMounted(() => {
+  if (matchMedia('(min-width: 768px)').matches && !matchMedia('(display-mode: standalone)').matches) navigateTo('/overview', { replace: true })
+})
+
+// Keep the composer above the on-screen keyboard.
+const keyboard = ref(0)
+onMounted(() => {
+  const vv = window.visualViewport
+  if (!vv) return
+  const update = () => { keyboard.value = Math.max(0, window.innerHeight - vv.height - vv.offsetTop) }
+  vv.addEventListener('resize', update)
+  vv.addEventListener('scroll', update)
+  onBeforeUnmount(() => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update) })
+})
+
+const sm = computed(() => result.value?.summary)
+const elapsed = computed(() => sm.value ? elapsedPercent(sm.value.period ?? 'yearly', sm.value.occurredOn) : 0)
+const state = computed(() => {
+  const m = sm.value
+  if (!m) return null
+  if (m.spend) return spendState(m.spend.percent, m.spend.spentCents, m.spend.availableCents)
+  if (m.savings) return savingsState(m.savings.progressCents, m.savings.targetCents, elapsed.value)
+  return NO_BUDGET
+})
+const barPercent = computed(() => sm.value?.spend?.percent ?? sm.value?.savings?.percent ?? 0)
+const summaryLine = computed(() => {
+  const m = sm.value
+  if (!m) return ''
+  if (m.spend) return state.value?.overspent ? `Overspent by ${dollars(m.spend.spentCents - m.spend.availableCents)}` : `${dollars(m.spend.availableCents - m.spend.spentCents)} left`
+  if (m.savings) return `${dollars(m.savings.totalCents)} saved in total`
+  return 'No budget'
+})
+const usedLine = computed(() => {
+  const m = sm.value
+  if (m?.spend) return `${dollars(m.spend.spentCents)} of ${dollars(m.spend.availableCents)} used`
+  if (m?.savings) return `${dollars(m.savings.progressCents)} of ${dollars(m.savings.targetCents)} saved this year`
+  return ''
+})
+const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${barPercent.value}% used, ${state.value.label}` : ''))
+const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : undone.value ? 'tucked' : result.value?.status === 'clarify' ? 'asking' : result.value ? (state.value?.overspent ? 'concerned' : 'stashed') : 'ready')
 </script>
 
 <template>
-  <main class="mx-auto max-w-md p-6">
-    <h1 class="text-2xl font-semibold">Squirrel 🐿️</h1>
-    <form class="mt-6 flex gap-2" @submit.prevent="send">
-      <UInput v-model="text" class="flex-1" size="xl" :maxlength="500" placeholder="20$ cafe, dec 5" aria-label="New entry" autofocus />
-      <UButton type="submit" size="xl" :loading="busy">Add</UButton>
+  <main class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-40 pt-[max(1.5rem,env(safe-area-inset-top))]">
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-2"><img src="/mascot/squirrel-head.svg" alt="" class="size-11"><h1 class="text-3xl">Squirrel</h1></div>
+      <button type="button" class="min-h-11 font-extrabold underline" @click="signOut">Sign out</button>
+    </header>
+
+    <div class="mt-auto flex flex-col gap-4 pt-8" aria-live="polite">
+      <!-- One-time alerts card -->
+      <section v-if="push.state.value === 'off' && !result && !busy && !error" class="sticker-card flex items-center gap-3 p-4">
+        <SquirrelMascot pose="ears" :size="84" />
+        <div class="flex flex-col gap-2"><p class="font-display text-xl">Want a nudge when a bucket runs low?</p>
+          <UButton icon="i-heroicons-bell" size="xl" @click="push.enable()">Enable alerts</UButton></div>
+      </section>
+
+      <div v-if="busy" class="flex items-center gap-3"><img src="/mascot/squirrel-sending.svg" alt="" class="size-24"><p class="font-display text-xl">Stashing it…</p></div>
+
+      <div v-else-if="error" class="sticker-card flex items-start gap-3 p-4" role="alert">
+        <SquirrelMascot pose="oops" :size="84" />
+        <div class="flex flex-col gap-1">
+          <p class="flex items-center gap-1 font-display text-xl text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Nothing was recorded.</p>
+          <p class="text-sm text-moss">{{ error }} Your text is still here.</p>
+          <UButton size="xl" variant="outline" class="mt-1 self-start" @click="send">Try again</UButton>
+        </div>
+      </div>
+
+      <div v-else-if="result && undone" class="sticker-card flex items-center gap-3 p-4">
+        <SquirrelMascot pose="tucked" :size="84" />
+        <p class="font-display text-xl">Removed. Your text is back in the box.</p>
+      </div>
+
+      <div v-else-if="result?.status === 'clarify'" class="sticker-card flex items-start gap-3 p-4">
+        <SquirrelMascot pose="asking" :size="84" />
+        <p class="whitespace-pre-line font-display text-xl">{{ result.reply }}</p>
+      </div>
+
+      <div v-else-if="result" class="relative mt-10">
+        <img :src="state?.overspent ? '/mascot/squirrel-concerned.svg' : '/mascot/squirrel-stashed.svg'" alt="" class="absolute -top-[4.5rem] right-3 size-24">
+        <section class="sticker-card flex flex-col gap-3 p-5">
+          <p class="flex items-center gap-2 font-display text-2xl"><UIcon name="i-heroicons-check-circle" class="size-7 text-leaf-fill" />Stashed!</p>
+          <template v-if="sm">
+            <p><span class="num text-4xl">{{ signedAmount(sm.type, sm.amountCents) }}</span> <span v-if="sm.merchant" class="ml-1 text-xl font-extrabold">{{ sm.merchant }}</span></p>
+            <p class="text-moss">{{ shortDate(sm.occurredOn) }} · {{ sm.bucket }}<template v-if="sm.subcategory"> › {{ sm.subcategory }}</template> · {{ typeLabel[sm.type]?.label }}</p>
+            <div v-if="state && !sm.isFallback" class="border-t-2 border-sage-deep pt-3">
+              <div class="flex items-baseline justify-between"><p class="font-display text-xl">{{ sm.bucket }}</p><p class="text-sm text-moss">{{ sm.kind === 'savings' ? 'Yearly · savings' : `${sm.period === 'monthly' ? 'Monthly' : 'Yearly'} · spend` }}</p></div>
+              <p class="mt-1 font-extrabold">{{ usedLine }}</p>
+              <BucketBar class="mt-2" :percent="barPercent" :overspent="state.overspent" :tone="state.tone" :pace="elapsed" :label="label" />
+              <div class="mt-3 flex flex-wrap items-center gap-3"><StatusChip :status="state" /><span class="text-moss">{{ summaryLine }}</span></div>
+            </div>
+            <div v-else-if="sm.isFallback" class="border-t-2 border-sage-deep pt-3"><StatusChip :status="NO_BUDGET" /></div>
+          </template>
+          <p v-else class="whitespace-pre-line">{{ result.reply }}</p>
+          <UButton v-if="result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" @click="undo">Undo</UButton>
+        </section>
+      </div>
+
+      <div v-else-if="!busy" class="flex items-end gap-3">
+        <SquirrelMascot pose="ready" :size="110" />
+        <p class="pb-4 text-moss">Try “20$ cafe augusta dec 5”</p>
+      </div>
+
+      <div v-if="push.state.value === 'on'" class="flex flex-wrap items-center gap-2">
+        <p class="flex items-center gap-1 text-sm font-extrabold uppercase tracking-wide text-leaf-text"><UIcon name="i-heroicons-bell" class="size-5" />Alerts are on</p>
+        <UButton variant="ghost" size="sm" color="neutral" @click="push.test()">Send a test</UButton>
+        <UButton variant="ghost" size="sm" color="neutral" @click="push.disable()">Turn off</UButton>
+      </div>
+      <p v-else-if="push.state.value === 'needs-install'" class="text-sm text-moss">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
+      <p v-else-if="push.state.value === 'denied'" class="text-sm text-moss">Alerts are blocked. Allow notifications for Squirrel in your device settings.</p>
+      <p v-if="push.message.value" class="text-sm text-moss">{{ push.message.value }}</p>
+    </div>
+
+    <!-- Composer pinned to the bottom, above the keyboard -->
+    <form class="fixed inset-x-0 z-10 mx-auto flex max-w-md items-end gap-3 bg-sage px-5 pt-3" :style="{ bottom: `${keyboard}px`, paddingBottom: keyboard ? '0.75rem' : 'max(0.75rem, env(safe-area-inset-bottom))' }" @submit.prevent="send">
+      <label for="entry" class="sr-only">New entry</label>
+      <textarea
+        id="entry" v-model="text" rows="2" maxlength="500" :disabled="busy" placeholder="20$ cafe augusta dec 5" autofocus
+        class="field max-h-28 min-h-16 flex-1 resize-none text-[17px] leading-6"
+      />
+      <UButton type="submit" size="xl" :loading="busy" :disabled="busy || !text.trim()" class="h-16 w-24 justify-center">{{ busy ? 'Adding' : 'Add' }}</UButton>
     </form>
-    <div aria-live="polite" class="mt-4">
-      <p v-if="error" class="text-error">{{ error }}</p>
-      <template v-if="result">
-        <p class="whitespace-pre-line" :class="{ 'line-through': undone }">{{ result.reply }}</p>
-        <p v-if="undone" class="mt-2">Removed.</p>
-        <UButton v-else-if="result.entryId" class="mt-2" variant="outline" @click="undo">Undo</UButton>
-      </template>
-    </div>
-    <div class="mt-8" aria-live="polite">
-      <UButton v-if="push.state.value === 'off'" variant="outline" @click="push.enable()">Enable alerts</UButton>
-      <template v-else-if="push.state.value === 'on'">
-        <p>Alerts are on.</p>
-        <UButton variant="ghost" size="sm" @click="push.test()">Send a test</UButton>
-        <UButton variant="ghost" size="sm" @click="push.disable()">Turn off</UButton>
-      </template>
-      <p v-else-if="push.state.value === 'needs-install'">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
-      <p v-else-if="push.state.value === 'denied'">Alerts are blocked. Allow notifications for Squirrel in your device settings.</p>
-      <p v-if="push.message.value">{{ push.message.value }}</p>
-    </div>
-    <div class="mt-10 flex gap-4">
-      <UButton class="hidden md:inline-flex" variant="ghost" to="/entries">Entries</UButton>
-      <UButton class="hidden md:inline-flex" variant="ghost" to="/history">History</UButton>
-      <UButton class="hidden md:inline-flex" variant="ghost" to="/buckets">Buckets</UButton>
-      <UButton variant="ghost" @click="signOut">Sign out</UButton>
-    </div>
   </main>
 </template>

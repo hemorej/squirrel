@@ -1,2 +1,184 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+/* Squirrel visual system (direction B, Sticker Patch). Fonts are self-hosted. */
+@font-face {
+  font-family: "Fredoka";
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/fredoka-var.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("/fonts/nunito-var.woff2") format("woff2");
+}
+
+@theme static {
+  --font-sans: "Nunito", system-ui, sans-serif;
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
+
+  --color-honey-50: #FEF8EC;
+  --color-honey-100: #FDF1D9;
+  --color-honey-200: #FBE4B6;
+  --color-honey-300: #F8D48C;
+  --color-honey-400: #F6C565;
+  --color-honey-500: #F4B73F;
+  --color-honey-600: #D3A138;
+  --color-honey-700: #AE8731;
+  --color-honey-800: #846A28;
+  --color-honey-900: #5A4D20;
+  --color-honey-950: #3A3719;
+
+  /* Other families: 500 is the base hex; lighter and darker steps are mixed from it. */
+  --color-leaf-500: #2F7D4F;
+  --color-pumpkin-500: #E8892B;
+  --color-tomato-500: #C23A1E;
+  --color-lake-500: #2A5F95;
+  --color-pine-500: #1E3A2B;
+}
+
+@theme static {
+  --color-leaf-50: color-mix(in oklab, var(--color-leaf-500), white 90%);
+  --color-leaf-100: color-mix(in oklab, var(--color-leaf-500), white 80%);
+  --color-leaf-200: color-mix(in oklab, var(--color-leaf-500), white 62%);
+  --color-leaf-300: color-mix(in oklab, var(--color-leaf-500), white 42%);
+  --color-leaf-400: color-mix(in oklab, var(--color-leaf-500), white 20%);
+  --color-leaf-600: color-mix(in oklab, var(--color-leaf-500), black 12%);
+  --color-leaf-700: color-mix(in oklab, var(--color-leaf-500), black 28%);
+  --color-leaf-800: color-mix(in oklab, var(--color-leaf-500), black 44%);
+  --color-leaf-900: color-mix(in oklab, var(--color-leaf-500), black 60%);
+  --color-leaf-950: color-mix(in oklab, var(--color-leaf-500), black 75%);
+  --color-pumpkin-50: color-mix(in oklab, var(--color-pumpkin-500), white 90%);
+  --color-pumpkin-100: color-mix(in oklab, var(--color-pumpkin-500), white 80%);
+  --color-pumpkin-200: color-mix(in oklab, var(--color-pumpkin-500), white 62%);
+  --color-pumpkin-300: color-mix(in oklab, var(--color-pumpkin-500), white 42%);
+  --color-pumpkin-400: color-mix(in oklab, var(--color-pumpkin-500), white 20%);
+  --color-pumpkin-600: color-mix(in oklab, var(--color-pumpkin-500), black 12%);
+  --color-pumpkin-700: color-mix(in oklab, var(--color-pumpkin-500), black 28%);
+  --color-pumpkin-800: color-mix(in oklab, var(--color-pumpkin-500), black 44%);
+  --color-pumpkin-900: color-mix(in oklab, var(--color-pumpkin-500), black 60%);
+  --color-pumpkin-950: color-mix(in oklab, var(--color-pumpkin-500), black 75%);
+  --color-tomato-50: color-mix(in oklab, var(--color-tomato-500), white 90%);
+  --color-tomato-100: color-mix(in oklab, var(--color-tomato-500), white 80%);
+  --color-tomato-200: color-mix(in oklab, var(--color-tomato-500), white 62%);
+  --color-tomato-300: color-mix(in oklab, var(--color-tomato-500), white 42%);
+  --color-tomato-400: color-mix(in oklab, var(--color-tomato-500), white 20%);
+  --color-tomato-600: color-mix(in oklab, var(--color-tomato-500), black 12%);
+  --color-tomato-700: color-mix(in oklab, var(--color-tomato-500), black 28%);
+  --color-tomato-800: color-mix(in oklab, var(--color-tomato-500), black 44%);
+  --color-tomato-900: color-mix(in oklab, var(--color-tomato-500), black 60%);
+  --color-tomato-950: color-mix(in oklab, var(--color-tomato-500), black 75%);
+  --color-lake-50: color-mix(in oklab, var(--color-lake-500), white 90%);
+  --color-lake-100: color-mix(in oklab, var(--color-lake-500), white 80%);
+  --color-lake-200: color-mix(in oklab, var(--color-lake-500), white 62%);
+  --color-lake-300: color-mix(in oklab, var(--color-lake-500), white 42%);
+  --color-lake-400: color-mix(in oklab, var(--color-lake-500), white 20%);
+  --color-lake-600: color-mix(in oklab, var(--color-lake-500), black 12%);
+  --color-lake-700: color-mix(in oklab, var(--color-lake-500), black 28%);
+  --color-lake-800: color-mix(in oklab, var(--color-lake-500), black 44%);
+  --color-lake-900: color-mix(in oklab, var(--color-lake-500), black 60%);
+  --color-lake-950: color-mix(in oklab, var(--color-lake-500), black 75%);
+  --color-pine-50: color-mix(in oklab, var(--color-pine-500), white 90%);
+  --color-pine-100: color-mix(in oklab, var(--color-pine-500), white 80%);
+  --color-pine-200: color-mix(in oklab, var(--color-pine-500), white 62%);
+  --color-pine-300: color-mix(in oklab, var(--color-pine-500), white 42%);
+  --color-pine-400: color-mix(in oklab, var(--color-pine-500), white 20%);
+  --color-pine-600: color-mix(in oklab, var(--color-pine-500), black 12%);
+  --color-pine-700: color-mix(in oklab, var(--color-pine-500), black 28%);
+  --color-pine-800: color-mix(in oklab, var(--color-pine-500), black 44%);
+  --color-pine-900: color-mix(in oklab, var(--color-pine-500), black 60%);
+  --color-pine-950: color-mix(in oklab, var(--color-pine-500), black 75%);
+}
+
+:root {
+  --ui-bg: #E8F2DF;          /* Sage */
+  --ui-bg-elevated: #FFFFFF; /* Paper */
+  --ui-bg-muted: #F4EFD8;    /* Oat */
+  --ui-bg-accented: #CFE2C5; /* Sage deep */
+  --ui-text: #1E3A2B;        /* Pine */
+  --ui-text-muted: #44604F;  /* Moss */
+  --ui-text-dimmed: #44604F;
+  --ui-border: #1E3A2B;
+  --ui-border-accented: #1E3A2B;
+  --ui-radius: 1rem;
+}
+
+body {
+  font-weight: 700;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* Focus ring: 3px Lake with a 3px gap */
+:focus-visible {
+  outline: 3px solid var(--color-lake-500);
+  outline-offset: 3px;
+}
+
+@layer components {
+  /* Raised card: 2.5px Pine outline and a hard shadow */
+  .sticker-card {
+    border: 2.5px solid var(--color-pine-500);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 4px 0 var(--color-pine-500);
+  }
+}
+
+@layer components {
+  .field {
+    border: 2.5px solid var(--color-pine-500);
+    border-radius: 0.75rem;
+    background: #fff;
+    padding: 0.375rem 0.625rem;
+    min-height: 2.75rem;
+  }
+  .field:focus-visible { outline-offset: 2px; }
+}
+
+@theme static {
+  --color-oat: #F4EFD8;
+  --color-sage-deep: #CFE2C5;
+}
+
+@layer components {
+  .field {
+    border: 2.5px solid var(--color-pine-500);
+    border-radius: 0.75rem;
+    background: #fff;
+    padding: 0.375rem 0.625rem;
+    min-height: 2.75rem;
+  }
+}
+
+@theme static {
+  --color-oat: #F4EFD8;
+  --color-sage-deep: #CFE2C5;
+}
+
+@theme static {
+  --color-sage: #E8F2DF;
+  --color-pine: #1E3A2B;
+  --color-moss: #44604F;
+  --color-leaf-fill: #2F7D4F;  --color-leaf-text: #1F6139;  --color-leaf-tint: #D7F0DF;
+  --color-pumpkin-fill: #E8892B; --color-pumpkin-text: #7A3F00; --color-pumpkin-tint: #FFE3B3;
+  --color-tomato-fill: #C23A1E; --color-tomato-text: #9B2B13; --color-tomato-tint: #FFD9CF;
+  --color-lake-fill: #2A5F95;  --color-lake-text: #204E7C;  --color-lake-tint: #D5E6F8;
+  --color-chart-cycling: #2A5F95;
+  --color-chart-photography: #B8620A;
+}
+
+/* Money columns line up */
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+td, th { padding: 0.625rem 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

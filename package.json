@@ -14,7 +14,7 @@
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
         "start": "node .output/server/index.mjs",
-        "test": "node --experimental-strip-types --test shared/utils/money.test.ts shared/utils/authRules.test.ts shared/utils/budget.test.ts shared/utils/entryInput.test.ts shared/utils/alerts.test.ts shared/utils/history.test.ts server/parser/rules.test.ts",
+        "test": "node --experimental-strip-types --test shared/utils/money.test.ts shared/utils/authRules.test.ts shared/utils/budget.test.ts shared/utils/entryInput.test.ts shared/utils/alerts.test.ts shared/utils/history.test.ts shared/utils/status.test.ts server/parser/rules.test.ts",
         "eval:parser": "node --env-file=.env --experimental-strip-types scripts/eval-parser.ts",
         "enroll": "node --env-file=.env scripts/enroll-token.mjs",
         "vapid": "node scripts/generate-vapid.mjs"
