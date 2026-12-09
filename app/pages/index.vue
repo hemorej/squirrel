@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { clear } = useUserSession()
+const push = usePush()
 
 const text = ref('')
 const busy = ref(false)
@@ -105,9 +106,24 @@ async function signOut() {
       </div>
     </div>
 
+    <div class="flex flex-col gap-2" aria-live="polite">
+      <UButton v-if="push.state.value === 'off'" variant="outline" icon="i-heroicons-bell" class="self-start" @click="push.enable()">Enable alerts</UButton>
+      <div v-else-if="push.state.value === 'on'" class="flex flex-wrap items-center gap-2">
+        <p class="flex items-center gap-1 text-sm font-extrabold uppercase tracking-wide text-leaf-800">
+          <UIcon name="i-heroicons-bell" class="size-5" />Alerts are on
+        </p>
+        <UButton variant="ghost" size="sm" color="neutral" @click="push.test()">Send a test</UButton>
+        <UButton variant="ghost" size="sm" color="neutral" @click="push.disable()">Turn off</UButton>
+      </div>
+      <p v-else-if="push.state.value === 'needs-install'" class="text-sm text-muted">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
+      <p v-else-if="push.state.value === 'denied'" class="text-sm text-muted">Alerts are blocked. Allow notifications for Squirrel in your device settings.</p>
+      <p v-if="push.message.value" class="text-sm text-muted">{{ push.message.value }}</p>
+    </div>
+
     <footer class="mt-auto flex items-center justify-between pt-6">
       <UButton variant="ghost" color="neutral" icon="i-heroicons-arrow-right-start-on-rectangle" @click="signOut">Sign out</UButton>
       <UButton class="hidden md:inline-flex" variant="ghost" color="neutral" to="/entries">Entries</UButton>
+      <UButton class="hidden md:inline-flex" variant="ghost" color="neutral" to="/history">History</UButton>
       <UButton class="hidden md:inline-flex" variant="ghost" color="neutral" to="/buckets">Buckets</UButton>
     </footer>
   </main>

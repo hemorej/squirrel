@@ -14,9 +14,10 @@
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
         "start": "node .output/server/index.mjs",
-        "test": "node --experimental-strip-types --test shared/utils/money.test.ts shared/utils/authRules.test.ts shared/utils/budget.test.ts shared/utils/entryInput.test.ts server/parser/rules.test.ts",
+        "test": "node --experimental-strip-types --test shared/utils/money.test.ts shared/utils/authRules.test.ts shared/utils/budget.test.ts shared/utils/entryInput.test.ts shared/utils/alerts.test.ts shared/utils/history.test.ts server/parser/rules.test.ts",
         "eval:parser": "node --env-file=.env --experimental-strip-types scripts/eval-parser.ts",
-        "enroll": "node --env-file=.env scripts/enroll-token.mjs"
+        "enroll": "node --env-file=.env scripts/enroll-token.mjs",
+        "vapid": "node scripts/generate-vapid.mjs"
     },
     "devDependencies": {
         "@anthropic-ai/sdk": "^1.17.0",
@@ -26,6 +27,7 @@
         "@simplewebauthn/server": "^13.3.2",
         "@types/node": "^26.6.11",
         "@types/pg": "^8.23.1",
+        "@types/web-push": "^3.6.4",
         "drizzle-kit": "^0.31.11",
         "drizzle-orm": "0.45.4",
         "esbuild": ">=0.28.1",
@@ -37,6 +39,7 @@
         "vue": "^3.5.47",
         "vue-router": "^5.6.1",
         "vue-tsc": "^3.3.14",
+        "web-push": "^4.0.0",
         "zod": "^4.6.7"
     }
 }
