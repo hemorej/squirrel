@@ -68,6 +68,7 @@ async function signOut() {
     </div>
     <div class="mt-10 flex gap-4">
       <UButton class="hidden md:inline-flex" variant="ghost" to="/entries">Entries</UButton>
+      <UButton class="hidden md:inline-flex" variant="ghost" to="/buckets">Buckets</UButton>
       <UButton variant="ghost" @click="signOut">Sign out</UButton>
     </div>
   </main>
