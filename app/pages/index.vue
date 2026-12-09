@@ -141,7 +141,7 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
           <UButton icon="i-heroicons-bell" size="xl" @click="push.enable()">Enable alerts</UButton></div>
       </section>
 
-      <div v-if="busy" class="flex items-center gap-3"><img src="/mascot/squirrel-sending.svg" alt="" class="size-24"><p class="font-display text-xl">Stashing it…</p></div>
+      <div v-if="busy" class="flex items-center gap-3"><SquirrelMascot pose="sending" :size="96" /><p class="font-display text-xl">Stashing it…</p></div>
 
       <div v-else-if="error" class="sticker-card flex items-start gap-3 p-4" role="alert">
         <SquirrelMascot pose="oops" :size="84" />
@@ -163,8 +163,7 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
       </div>
 
       <div v-else-if="result" class="relative mt-10">
-        <img v-if="state?.overspent" src="/mascot/squirrel-concerned.svg" alt="" class="absolute -top-[4.5rem] right-3 size-24">
-        <SquirrelMascot v-else pose="stashed" :size="96" class="absolute -top-[4.5rem] right-3" />
+        <SquirrelMascot :pose="state?.overspent ? 'concerned' : 'stashed'" :size="96" class="absolute -top-[4.5rem] right-3" />
         <section class="sticker-card flex flex-col gap-3 p-5">
           <p class="flex items-center gap-2 font-display text-2xl"><UIcon name="i-heroicons-check-circle" class="size-7 text-leaf-fill" />Stashed!</p>
           <template v-if="sm">

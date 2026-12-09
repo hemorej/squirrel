@@ -1,68 +1,38 @@
 <script setup lang="ts">
-// The Squirrel mascot. Poses map to app states (see the design's System 3).
+// The Squirrel mascot: the logo artwork plus a badge for each app state (see the design's System 3).
 withDefaults(defineProps<{
-  pose?: 'stashed' | 'asking' | 'tucked' | 'oops' | 'ears' | 'key' | 'sleepy'
+  pose?: 'stashed' | 'sending' | 'concerned' | 'asking' | 'tucked' | 'oops' | 'ears' | 'key' | 'sleepy'
   size?: number
 }>(), { pose: 'stashed', size: 120 })
 </script>
 
 <template>
   <svg viewBox="0 0 120 120" :width="size" :height="size" aria-hidden="true" class="shrink-0 overflow-visible">
-    <g v-if="pose === 'stashed'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M38 52Q42 46 46 52M54 52Q58 46 62 52" style="fill:none;stroke:#1E3A2B;stroke-width:2.6;stroke-linecap:round"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46 61Q50 65 54 61" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z" style="fill:#F6B844;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><path d="M39 80Q50 68 61 80Z" style="fill:#B5602A;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><ellipse cx="40" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="60" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M37.6 81.6V84.6M40.6 81.2V84.4M57.4 81.2V84.4M60.4 81.6V84.6" style="fill:none;stroke:#1E3A2B;stroke-width:1.3;stroke-linecap:round;opacity:.6"/><path d="M100 14 103 22 111 25 103 28 100 36 97 28 89 25 97 22Z" style="fill:#F4B73F;stroke:#1E3A2B;stroke-width:2;stroke-linejoin:round"/><path d="M20 20 22 25 27 27 22 29 20 34 18 29 13 27 18 25Z" style="fill:#F4B73F;stroke:#1E3A2B;stroke-width:1.6;stroke-linejoin:round"/>
+    <image href="/logo.png" x="2" y="10" width="108" height="108" />
+
+    <g v-if="pose === 'stashed'" fill="#F6B844" stroke="#1E3A2B" stroke-width="2" stroke-linejoin="round">
+      <path d="M102 6 106 17 117 21 106 25 102 36 98 25 87 21 98 17Z" />
+      <path d="M12 10 14.5 17 21 19.5 14.5 22 12 29 9.5 22 3 19.5 9.5 17Z" />
     </g>
-    <g v-if="pose === 'asking'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="42" cy="50" r="4.4" style="fill:#1E3A2B"/><circle cx="58" cy="50" r="4.4" style="fill:#1E3A2B"/><circle cx="43.4" cy="48.6" r="1.4" style="fill:#fff"/><circle cx="59.4" cy="48.6" r="1.4" style="fill:#fff"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46.5 62H53.5" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z" style="fill:#F6B844;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><path d="M39 80Q50 68 61 80Z" style="fill:#B5602A;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><ellipse cx="40" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="60" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M37.6 81.6V84.6M40.6 81.2V84.4M57.4 81.2V84.4M60.4 81.6V84.6" style="fill:none;stroke:#1E3A2B;stroke-width:1.3;stroke-linecap:round;opacity:.6"/><circle cx="104" cy="16" r="14" style="fill:#fff;stroke:#1E3A2B;stroke-width:2.5"/><text x="104" y="23" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" fill="#1E3A2B">?</text>
-    </g>
-    <g v-if="pose === 'tucked'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="42" cy="50" r="3.2" style="fill:#1E3A2B"/><circle cx="58" cy="50" r="3.2" style="fill:#1E3A2B"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46.5 62H53.5" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z M39 80Q50 68 61 80Z" style="fill:none;stroke:#44604F;stroke-width:2;stroke-dasharray:3 3"/><ellipse cx="45" cy="86" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="55" cy="86" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-    </g>
-    <g v-if="pose === 'oops'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="42" cy="51" r="3.2" style="fill:#1E3A2B"/><circle cx="58" cy="51" r="3.2" style="fill:#1E3A2B"/><path d="M37 44 46 46M63 44 54 46" style="fill:none;stroke:#1E3A2B;stroke-width:2.4;stroke-linecap:round"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46 64Q50 60 54 64" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z" style="fill:#F6B844;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><path d="M39 80Q50 68 61 80Z" style="fill:#B5602A;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><ellipse cx="40" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="60" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M37.6 81.6V84.6M40.6 81.2V84.4M57.4 81.2V84.4M60.4 81.6V84.6" style="fill:none;stroke:#1E3A2B;stroke-width:1.3;stroke-linecap:round;opacity:.6"/><path d="M80 28C80 28 72 38 72 43A8 8 0 0 0 88 43C88 38 80 28 80 28Z" style="fill:#D5E6F8;stroke:#1E3A2B;stroke-width:2.5;stroke-linejoin:round"/>
-    </g>
-    <g v-if="pose === 'ears'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="42" cy="50" r="4.4" style="fill:#1E3A2B"/><circle cx="58" cy="50" r="4.4" style="fill:#1E3A2B"/><circle cx="43.4" cy="48.6" r="1.4" style="fill:#fff"/><circle cx="59.4" cy="48.6" r="1.4" style="fill:#fff"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46 61Q50 65 54 61" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z" style="fill:#F6B844;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><path d="M39 80Q50 68 61 80Z" style="fill:#B5602A;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><ellipse cx="40" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="60" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M37.6 81.6V84.6M40.6 81.2V84.4M57.4 81.2V84.4M60.4 81.6V84.6" style="fill:none;stroke:#1E3A2B;stroke-width:1.3;stroke-linecap:round;opacity:.6"/><g transform="translate(12,-12)"><path d="M92 36C92 26 96 20 100 20S108 26 108 36L111 40H89Z" style="fill:#F4B73F;stroke:#1E3A2B;stroke-width:2.5;stroke-linejoin:round"/><circle cx="100" cy="44" r="3.4" style="fill:#1E3A2B"/><path d="M82 24Q78 30 82 36M118 24Q122 30 118 36" style="fill:none;stroke:#1E3A2B;stroke-width:2.4;stroke-linecap:round"/></g>
-    </g>
-    <g v-if="pose === 'key'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><circle cx="42" cy="50" r="3.2" style="fill:#1E3A2B"/><circle cx="58" cy="50" r="3.2" style="fill:#1E3A2B"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46 61Q50 65 54 61" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z" style="fill:#F6B844;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><path d="M39 80Q50 68 61 80Z" style="fill:#B5602A;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><ellipse cx="40" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="60" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M37.6 81.6V84.6M40.6 81.2V84.4M57.4 81.2V84.4M60.4 81.6V84.6" style="fill:none;stroke:#1E3A2B;stroke-width:1.3;stroke-linecap:round;opacity:.6"/><g transform="translate(12,-10)" style="fill:none;stroke:#1E3A2B;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><circle cx="92" cy="26" r="9" style="fill:#F4B73F"/><path d="M99 33 112 46M107 41 112 36"/></g>
-    </g>
-    <g v-if="pose === 'sleepy'">
-<path d="M72 100C108 106 118 62 98 38C93 30 80 28 78 35C94 52 90 74 66 84Z" style="fill:#BA632D;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/>
-<ellipse cx="56" cy="86" rx="24" ry="26" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="54" cy="92" rx="13" ry="16" style="fill:#FDEDD0;stroke:none"/>
-<path d="M33 37 29 17 46 30Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M67 37 72 17 55 29Z" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/>
-<circle cx="50" cy="51" r="22" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M38 50H46M54 50H62" style="fill:none;stroke:#1E3A2B;stroke-width:2.6;stroke-linecap:round"/>
-<circle cx="35" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/><circle cx="65" cy="58" r="4.5" style="fill:#F17769;opacity:.6"/>
-<ellipse cx="50" cy="57" rx="3" ry="2.2" style="fill:#1E3A2B"/><path d="M46 61Q50 65 54 61" style="fill:none;stroke:#1E3A2B;stroke-width:1.9;stroke-linecap:round"/><path d="M41 80Q50 100 59 80Z" style="fill:#F6B844;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><path d="M39 80Q50 68 61 80Z" style="fill:#B5602A;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round"/><ellipse cx="40" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><ellipse cx="60" cy="83" rx="6.2" ry="5.2" style="fill:#CE7A3E;stroke:#1E3A2B;stroke-width:3;stroke-linejoin:round;stroke-linecap:round"/><path d="M37.6 81.6V84.6M40.6 81.2V84.4M57.4 81.2V84.4M60.4 81.6V84.6" style="fill:none;stroke:#1E3A2B;stroke-width:1.3;stroke-linecap:round;opacity:.6"/><text x="84" y="30" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="#44604F">z</text><text x="98" y="18" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="#44604F">z</text>
+
+    <g v-else>
+      <circle cx="99" cy="21" r="18" fill="#fff" stroke="#1E3A2B" stroke-width="2.5" />
+      <text v-if="pose === 'asking'" x="99" y="29" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="#1E3A2B">?</text>
+      <text v-else-if="pose === 'concerned'" x="99" y="29" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="#9B2B13">!</text>
+      <text v-else-if="pose === 'sleepy'" x="99" y="27" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="#44604F">zz</text>
+      <g v-else-if="pose === 'sending'" fill="#1E3A2B" class="animate-pulse">
+        <circle cx="90" cy="21" r="3" /><circle cx="99" cy="21" r="3" /><circle cx="108" cy="21" r="3" />
+      </g>
+      <path v-else-if="pose === 'oops'" d="M99 9C99 9 91 19 91 25A8 8 0 0 0 107 25C107 19 99 9 99 9Z" fill="#D5E6F8" stroke="#1E3A2B" stroke-width="2.5" stroke-linejoin="round" />
+      <path v-else-if="pose === 'tucked'" d="M95 12 89 18 95 24M89 18H103A7 7 0 0 1 103 32H96" fill="none" stroke="#1E3A2B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <g v-else-if="pose === 'ears'" stroke="#1E3A2B" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M91 25C91 15 95 11 99 11S107 15 107 25L110 28H88Z" fill="#F6B844" />
+        <circle cx="99" cy="32" r="2" fill="#1E3A2B" />
+      </g>
+      <g v-else-if="pose === 'key'" fill="none" stroke="#1E3A2B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="94" cy="16" r="6.5" fill="#F6B844" />
+        <path d="M99 21 109 31M105 27 109 23" />
+      </g>
     </g>
   </svg>
 </template>
