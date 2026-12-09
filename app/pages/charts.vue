@@ -42,7 +42,7 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
         <h2 class="text-2xl">{{ c.name }} by subcategory</h2>
         <p class="flex items-center gap-2 text-sm text-moss"><span class="inline-block size-3 rounded-sm border-2 border-pine" :style="{ background: c.color }" />Net spending in {{ year }}</p>
         <p v-if="!c.items.length" class="mt-4 text-moss">No subcategories yet.</p>
-        <table v-else-if="asTable" class="mt-3 w-full text-left"><thead class="bg-oat text-xs uppercase text-moss"><tr><th>Subcategory</th><th class="text-right">Net</th></tr></thead>
+        <table v-else-if="asTable" class="striped mt-3 w-full text-left"><thead class="bg-oat text-xs uppercase text-moss"><tr><th>Subcategory</th><th class="text-right">Net</th></tr></thead>
           <tbody><tr v-for="i in c.items" :key="i.name" class="border-t-2 border-sage-deep"><td>{{ i.name }}</td><td class="num text-right">{{ formatCents(i.cents) }}</td></tr></tbody></table>
         <ul v-else class="mt-4 flex flex-col gap-3" :aria-label="`${c.name} net spending by subcategory`">
           <li v-for="i in c.items" :key="i.name" :title="`${i.name}: ${formatCents(i.cents)}`">
@@ -57,7 +57,7 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
       <h2 class="text-2xl">Year-by-year history</h2>
       <p class="text-sm text-moss">Budget against used, saved against target. Nothing carries across January 1.</p>
       <div class="mt-3 overflow-x-auto">
-        <table class="w-full text-left">
+        <table class="striped w-full text-left">
           <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Bucket</th><th>Kind</th><th class="text-right">Budget / target</th><th class="text-right">Used / saved</th><th class="text-right">All-time saved</th></tr></thead>
           <tbody>
             <tr v-for="h in history" :key="h.id" class="border-t-2 border-sage-deep">

@@ -179,6 +179,11 @@ h1, h2, h3, .font-display {
 .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 td, th { padding: 0.625rem 0.75rem; }
 
+/* Alternating table rows. In the components layer so hover and selected-row utilities still win. */
+@layer components {
+  .striped tbody tr:nth-child(even) { background-color: var(--color-oat); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

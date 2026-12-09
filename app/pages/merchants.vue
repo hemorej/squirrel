@@ -23,7 +23,7 @@ async function forget(r: NonNullable<typeof rules.value>[number]) {
       <div><h2 class="text-2xl">Nothing remembered yet</h2><p class="text-moss">When you change an entry's bucket on the Entries page, leave "Remember for this merchant" ticked. Later entries from that merchant go to the same bucket.</p></div>
     </div>
     <div v-else class="sticker-card mt-6 overflow-x-auto">
-      <table class="w-full text-left">
+      <table class="striped w-full text-left">
         <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Merchant</th><th>Bucket</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
           <tr v-for="r in shown" :key="r.merchantKey" class="border-t-2 border-sage-deep hover:bg-sage-deep">

@@ -27,7 +27,7 @@ async function send() {
     result.value = await $fetch('/api/messages', { method: 'POST', body: { clientId: attempt.clientId, text: value } })
     attempt = null
     // keep the text after a question, so it can be completed and sent again
-    if (result.value?.status === 'recorded') text.value = ''
+    if (result.value?.status === 'recorded') { text.value = ''; pickQuip() }
   }
   catch (e: any) {
     error.value = e?.data?.statusMessage || 'No connection. Nothing may have been recorded; send it again.'
@@ -56,6 +56,32 @@ async function signOut() {
 }
 
 
+
+// Little messages beside the mascot while the box is empty. A new one is picked on load and after each stash.
+const quips = [
+  'Hello, friend! What did you stash today?',
+  'Good to see you. Got any receipts?',
+  'Nuts to the budget? Not on my watch.',
+  'Acorn-ing to my records, you’re doing great.',
+  'Don’t go nuts. Just log it.',
+  'Saving for a rainy day, one acorn at a time.',
+  'I’m not hoarding, I’m budgeting.',
+  'Tree-mendous work keeping track!',
+  'Another day, another acorn.',
+  'Spending is fine. Forgetting to log it is the real crime.',
+  'Fur real, every little entry helps.',
+  'Winter is coming. So is your coffee receipt.',
+  'I’ve got a nose for a good deal.',
+  'Squirrel away a little today.',
+  'Quick, before you forget what that cost!',
+  'Whisker-free finances start here.',
+]
+const quip = ref(quips[0]!)
+function pickQuip() {
+  const others = quips.filter(q => q !== quip.value)
+  quip.value = others[Math.floor(Math.random() * others.length)]!
+}
+onMounted(pickQuip)
 
 // Desktop is for browsing and editing; logging lives on the phone.
 onMounted(() => {
@@ -158,7 +184,7 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
 
       <div v-else-if="!busy" class="flex items-end gap-3">
         <SquirrelMascot pose="ready" :size="110" />
-        <p class="pb-4 text-moss">Try “20$ cafe augusta dec 5”</p>
+        <p class="pb-4 font-display text-xl text-moss">{{ quip }}</p>
       </div>
 
       <div v-if="push.state.value === 'on'" class="flex flex-wrap items-center gap-2">
