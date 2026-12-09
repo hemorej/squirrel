@@ -52,7 +52,7 @@ const attention = computed(() => {
 
     <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">
       <section class="sticker-card p-6">
-        <h2 class="flex items-center gap-2 text-2xl"><img src="/mascot/squirrel-head.svg" alt="" class="size-10">Needs a look</h2>
+        <h2 class="flex items-center gap-2 text-2xl"><img src="/logo.png" alt="" class="size-10">Needs a look</h2>
         <p v-if="!attention.length" class="mt-4 text-moss">Nothing needs attention. All quiet in the burrow.</p>
         <ul class="mt-2 divide-y-2 divide-sage-deep">
           <li v-for="a in attention" :key="a.key" class="flex items-center gap-3 py-3">

@@ -129,7 +129,7 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
 <template>
   <main class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-40 pt-[max(1.5rem,env(safe-area-inset-top))]">
     <header class="flex items-center justify-between">
-      <div class="flex items-center gap-2"><img src="/mascot/squirrel-head.svg" alt="" class="size-11"><h1 class="text-3xl">Squirrel</h1></div>
+      <div class="flex items-center gap-2"><img src="/logo.png" alt="" class="size-11"><h1 class="text-3xl">Squirrel</h1></div>
       <button type="button" class="min-h-11 font-extrabold underline" @click="signOut">Sign out</button>
     </header>
 
@@ -163,7 +163,8 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
       </div>
 
       <div v-else-if="result" class="relative mt-10">
-        <img :src="state?.overspent ? '/mascot/squirrel-concerned.svg' : '/mascot/squirrel-stashed.svg'" alt="" class="absolute -top-[4.5rem] right-3 size-24">
+        <img v-if="state?.overspent" src="/mascot/squirrel-concerned.svg" alt="" class="absolute -top-[4.5rem] right-3 size-24">
+        <SquirrelMascot v-else pose="stashed" :size="96" class="absolute -top-[4.5rem] right-3" />
         <section class="sticker-card flex flex-col gap-3 p-5">
           <p class="flex items-center gap-2 font-display text-2xl"><UIcon name="i-heroicons-check-circle" class="size-7 text-leaf-fill" />Stashed!</p>
           <template v-if="sm">
@@ -183,7 +184,7 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
       </div>
 
       <div v-else-if="!busy" class="flex items-end gap-3">
-        <SquirrelMascot pose="ready" :size="110" />
+        <img src="/logo.png" alt="" class="size-28 shrink-0">
         <p class="pb-4 font-display text-xl text-moss">{{ quip }}</p>
       </div>
 
