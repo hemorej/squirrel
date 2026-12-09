@@ -162,3 +162,23 @@ h1, h2, h3, .font-display {
   --color-oat: #F4EFD8;
   --color-sage-deep: #CFE2C5;
 }
+
+@theme static {
+  --color-sage: #E8F2DF;
+  --color-pine: #1E3A2B;
+  --color-moss: #44604F;
+  --color-leaf-fill: #2F7D4F;  --color-leaf-text: #1F6139;  --color-leaf-tint: #D7F0DF;
+  --color-pumpkin-fill: #E8892B; --color-pumpkin-text: #7A3F00; --color-pumpkin-tint: #FFE3B3;
+  --color-tomato-fill: #C23A1E; --color-tomato-text: #9B2B13; --color-tomato-tint: #FFD9CF;
+  --color-lake-fill: #2A5F95;  --color-lake-text: #204E7C;  --color-lake-tint: #D5E6F8;
+  --color-chart-cycling: #2A5F95;
+  --color-chart-photography: #B8620A;
+}
+
+/* Money columns line up */
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+td, th { padding: 0.625rem 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -58,3 +58,26 @@ export async function describeEntry(entryId: number): Promise<string> {
   const label = entry.occurredOn.slice(0, bucket.period === 'yearly' ? 4 : 7)
   return `${what}\n${s.percent === null ? 'Overspent' : `${s.percent}% used`}: ${formatCents(s.spentCents)} of ${formatCents(s.availableCents)} (${label})`
 }
+
+/** Structured version of describeEntry, for the phone's "Stashed" card. */
+export async function summarizeEntry(entryId: number) {
+  const db = useDB()
+  const [row] = await db.select({ entry: entries, bucket: buckets, sub: subcategories.name }).from(entries)
+    .innerJoin(buckets, eq(entries.bucketId, buckets.id))
+    .leftJoin(subcategories, eq(entries.subcategoryId, subcategories.id))
+    .where(eq(entries.id, entryId))
+  const { entry, bucket, sub } = row!
+  const base = {
+    type: entry.type, amountCents: entry.amountCents, merchant: entry.merchant, occurredOn: entry.occurredOn,
+    bucket: bucket.name, subcategory: sub, kind: bucket.kind, period: bucket.period, isFallback: bucket.isFallback,
+    spend: null as null | ReturnType<typeof spendStatus>, savings: null as null | ReturnType<typeof savingsStatus>,
+  }
+  if (bucket.isFallback) return base
+  const [amounts, history] = await Promise.all([
+    db.select().from(allocations).where(eq(allocations.bucketId, bucket.id)),
+    db.select().from(entries).where(and(eq(entries.bucketId, bucket.id), isNull(entries.deletedAt))),
+  ])
+  return bucket.kind === 'savings'
+    ? { ...base, savings: savingsStatus(amounts, history, entry.occurredOn) }
+    : { ...base, spend: spendStatus(bucket.period!, bucket.startsOn, amounts, history, entry.occurredOn) }
+}

@@ -44,6 +44,8 @@ export default defineNuxtConfig({
         },
     },
 
+    routeRules: { '/history': { redirect: '/charts' } },
+
     icon: { serverBundle: false, clientBundle: { scan: true } },
     sourcemap: { client: false, server: false },
     devtools: { enabled: false },
