@@ -84,5 +84,6 @@ export default defineEventHandler(async (event): Promise<Result> => {
   const reply = await describeEntry(entryId)
   await db.update(messages).set({ reply }).where(eq(messages.id, messageId))
   log.info('messages.recorded', { requestId: event.context.requestId, messageId, entryId })
+  await alertsAfterEntry(bucket.id)
   return { status: 'recorded', reply, entryId }
 })

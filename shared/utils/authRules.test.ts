@@ -6,7 +6,7 @@ test('API routes are protected unless listed', () => {
   for (const path of ['/api/entries', '/api', '//api/entries', '/API/entries', '/api/webauthn/other', '/api/webauthn/register/x']) {
     assert.equal(needsSession(path), true, path)
   }
-  for (const path of ['/api/webauthn/register', '/api/webauthn/authenticate?x=1', '/api/_auth/session', '/login', '/']) {
+  for (const path of ['/api/webauthn/register', '/api/webauthn/authenticate?x=1', '/api/_auth/session', '/api/health', '/login', '/']) {
     assert.equal(needsSession(path), false, path)
   }
 })

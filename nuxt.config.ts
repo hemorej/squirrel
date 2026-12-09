@@ -15,6 +15,10 @@ export default defineNuxtConfig({
     runtimeConfig: {
         databaseUrl: process.env.DATABASE_URL,
         anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+        // Web push. NUXT_VAPID_PUBLIC_KEY / NUXT_VAPID_PRIVATE_KEY come from `pnpm vapid`; the subject is where push services can reach us.
+        vapidPublicKey: '',
+        vapidPrivateKey: '',
+        vapidSubject: 'https://squirrel.jerome-arfouche.ca',
         session: {
             maxAge: 60 * 60 * 24 * 30,
             cookie: { sameSite: 'strict' },

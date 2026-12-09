@@ -1,0 +1,36 @@
+import { sendNotification } from 'web-push'
+import { eq } from 'drizzle-orm'
+import { useDB } from '../db'
+import { pushSubscriptions } from '../db/schema'
+
+export interface PushMessage { title: string, body: string, tag?: string }
+
+export const pushConfigured = () => {
+  const { vapidPublicKey, vapidPrivateKey } = useRuntimeConfig()
+  return !!vapidPublicKey && !!vapidPrivateKey
+}
+
+/** Sends to every saved device. Returns how many accepted it; devices the push service says are gone are forgotten. */
+export async function sendPush(message: PushMessage): Promise<number> {
+  const { vapidPublicKey, vapidPrivateKey, vapidSubject } = useRuntimeConfig()
+  if (!vapidPublicKey || !vapidPrivateKey) return 0
+  const db = useDB()
+  const log = getLogger('push')
+  const devices = await db.select().from(pushSubscriptions)
+  let delivered = 0
+  await Promise.all(devices.map(async (d) => {
+    try {
+      await sendNotification(
+        { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
+        JSON.stringify({ ...message, url: '/' }),
+        { vapidDetails: { subject: vapidSubject, publicKey: vapidPublicKey, privateKey: vapidPrivateKey }, TTL: 24 * 60 * 60, urgency: 'normal' },
+      )
+      delivered++
+    }
+    catch (err: any) {
+      if (err?.statusCode === 404 || err?.statusCode === 410) await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, d.endpoint))
+      log.warn('push.failed', { status: err?.statusCode, reason: String(err?.message ?? err).slice(0, 200) })
+    }
+  }))
+  return delivered
+}
