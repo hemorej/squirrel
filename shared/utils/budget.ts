@@ -6,7 +6,7 @@ const signed = (e: EntryAmount) => (e.type === 'refund' || e.type === 'withdrawa
 const sum = (entries: EntryAmount[]) => entries.reduce((total, e) => total + signed(e), 0)
 
 /** The amount in effect for the period starting on `periodStart`. */
-function allocationFor(allocations: Allocation[], periodStart: string): number {
+export function allocationFor(allocations: Allocation[], periodStart: string): number {
   const inEffect = allocations
     .filter(a => a.effectiveFrom <= periodStart)
     .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0]
@@ -48,3 +48,7 @@ export function savingsStatus(allocations: Allocation[], entries: EntryAmount[],
   const percent = targetCents > 0 ? Math.round(progressCents / targetCents * 100) : null
   return { progressCents, targetCents, totalCents: sum(entries), percent }
 }
+
+/** First day of the month or year containing `on`; a budget change takes effect from here. */
+export const periodStart = (period: 'monthly' | 'yearly', on: string) =>
+  period === 'yearly' ? `${on.slice(0, 4)}-01-01` : `${on.slice(0, 7)}-01`

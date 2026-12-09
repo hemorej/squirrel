@@ -73,7 +73,7 @@ const forget = (merchantKey: string) => attempt(async () => {
 <template>
   <main class="mx-auto max-w-5xl p-6">
     <h1 class="text-2xl font-semibold">Entries</h1>
-    <NuxtLink to="/" class="underline">Add an entry</NuxtLink>
+    <nav class="flex gap-4"><NuxtLink to="/" class="underline">Add an entry</NuxtLink><NuxtLink to="/buckets" class="underline">Buckets</NuxtLink></nav>
 
     <div class="mt-4 flex gap-4">
       <label>Year <input v-model.number="year" type="number" class="w-24 border p-1"></label>
