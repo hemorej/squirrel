@@ -17,8 +17,9 @@ const Body = z.object({
 export default defineEventHandler(async (event) => {
   const body = Body.safeParse(await readBody(event))
   if (!body.success) throw badRequest('Check the fields and try again.')
-  const bucket = await checkEntryFits(body.data)
+  const { bucket, sub } = await checkEntryFits(body.data)
   if (bucket.archivedAt) throw badRequest('That bucket is archived.')
+  if (sub?.archivedAt) throw badRequest('That subcategory is archived.')
   const [row] = await useDB().insert(entries).values(body.data).returning({ id: entries.id })
   getLogger('entries').info('entries.created', { requestId: event.context.requestId, entryId: row!.id, by: 'hand' })
   return { id: row!.id }

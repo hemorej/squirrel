@@ -23,12 +23,14 @@ export default defineEventHandler(async (event) => {
   const { remember, ...values } = body.data
   const db = useDB()
 
-  await checkEntryFits(values)
-
   const remembered = await db.transaction(async (tx) => {
     const live = and(eq(entries.id, id), isNull(entries.deletedAt))
     const [before] = await tx.select().from(entries).where(live).for('update')
     if (!before) throw createError({ statusCode: 404, statusMessage: 'That entry no longer exists.' })
+    // an entry may stay in an archived bucket or subcategory, but none can be moved into one
+    const { bucket, sub } = await checkEntryFits(values, tx)
+    if (bucket.archivedAt && bucket.id !== before.bucketId) throw badRequest('That bucket is archived.')
+    if (sub?.archivedAt && sub.id !== before.subcategoryId) throw badRequest('That subcategory is archived.')
     await tx.update(entries).set({ ...values, updatedAt: new Date() }).where(live)
 
     // a rule is only learned from a reclassification
