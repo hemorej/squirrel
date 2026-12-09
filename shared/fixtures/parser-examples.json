@@ -1,0 +1,120 @@
+{
+  "note": "Made-up messages, not real purchases. A null subcategory means none.",
+  "today": "2026-12-08",
+  "examples": [
+    {
+      "message": "dec 5 20$ cafe augusta",
+      "expected": {
+        "type": "expense",
+        "amountCents": 2000,
+        "date": "2026-12-05",
+        "bucket": "Other",
+        "subcategory": null
+      }
+    },
+    {
+      "message": "dec 1 150$ into savings",
+      "expected": {
+        "type": "contribution",
+        "amountCents": 15000,
+        "date": "2026-12-01",
+        "bucket": "Savings",
+        "subcategory": null
+      }
+    },
+    {
+      "message": "150$ amplis foto (2x microphen, 1x fixer, 1x wetting agent)",
+      "expected": {
+        "type": "expense",
+        "amountCents": 15000,
+        "date": "2026-12-08",
+        "bucket": "Photography",
+        "subcategory": "Supplies"
+      }
+    },
+    {
+      "message": "10$ refund B&h photo (bad film)",
+      "expected": {
+        "type": "refund",
+        "amountCents": 1000,
+        "date": "2026-12-08",
+        "bucket": "Photography",
+        "subcategory": "Supplies"
+      }
+    },
+    {
+      "message": "withdrew 50$ from savings, nov 10",
+      "expected": {
+        "type": "withdrawal",
+        "amountCents": 5000,
+        "date": "2026-11-10",
+        "bucket": "Savings",
+        "subcategory": null
+      }
+    }
+  ],
+  "buckets": [
+    {
+      "name": "Other",
+      "kind": "spend",
+      "description": "Anything that fits no other bucket",
+      "isFallback": true,
+      "subcategories": []
+    },
+    {
+      "name": "Cycling",
+      "kind": "spend",
+      "description": null,
+      "isFallback": false,
+      "subcategories": [
+        {
+          "name": "Subscriptions",
+          "description": null
+        },
+        {
+          "name": "Kit",
+          "description": null
+        },
+        {
+          "name": "Nutrition",
+          "description": null
+        },
+        {
+          "name": "Equipment",
+          "description": null
+        }
+      ]
+    },
+    {
+      "name": "Photography",
+      "kind": "spend",
+      "description": null,
+      "isFallback": false,
+      "subcategories": [
+        {
+          "name": "Photobooks",
+          "description": null
+        },
+        {
+          "name": "Lab",
+          "description": "Services paid to a photo lab"
+        },
+        {
+          "name": "Supplies",
+          "description": "Film, and chemicals for my own darkroom"
+        },
+        {
+          "name": "Gear",
+          "description": null
+        }
+      ]
+    },
+    {
+      "name": "Savings",
+      "kind": "savings",
+      "description": null,
+      "isFallback": false,
+      "subcategories": []
+    }
+  ]
+}

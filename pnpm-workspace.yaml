@@ -1,0 +1,16 @@
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  vue-demi: true
+
+# Refuse package versions published in the last 3 days (same as Sprocket).
+minimumReleaseAge: 4320
+
+overrides:
+  '@nuxt/schema': '^4.6.4'
+  '@nuxt/devtools': '-'
+  esbuild: '>=0.28.1'
+
+allowedDeprecatedVersions:
+  '@esbuild-kit/core-utils': '3.3.2'
+  '@esbuild-kit/esm-loader': '2.6.5'

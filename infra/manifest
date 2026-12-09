@@ -1,0 +1,4 @@
+# <check|pull>  <path on the server>  <path relative to infra/>   (see snapshot.sh)
+check /etc/nginx/sites-available/squirrel.jerome-arfouche.ca  nginx.conf
+check /etc/supervisor/conf.d/squirrel.conf                    supervisord.conf
+check /etc/deploy/apps/squirrel.conf                          deploy.conf

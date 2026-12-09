@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.nuxt/
+.output/
+.data/
+dist/
+out/
+logs/
+*.log
+*.tsbuildinfo
+.DS_Store
+.idea/
+CLAUDE.md
+# spending data for the 2026 backfill
+*.csv
+# personal budget amounts
+*.local.sql
+# database dumps
+*.dump
+*.sql.gz
+# personal Claude Code settings
+.claude/settings.local.json

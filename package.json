@@ -1,0 +1,42 @@
+{
+    "name": "squirrel",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@11.21.0",
+    "engines": {
+        "node": "26.x"
+    },
+    "scripts": {
+        "build": "nuxt build",
+        "typecheck": "nuxt typecheck",
+        "dev": "nuxt dev",
+        "postinstall": "nuxt prepare",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "drizzle-kit migrate",
+        "start": "node .output/server/index.mjs",
+        "test": "node --experimental-strip-types --test shared/utils/money.test.ts shared/utils/authRules.test.ts shared/utils/budget.test.ts shared/utils/entryInput.test.ts server/parser/rules.test.ts",
+        "eval:parser": "node --env-file=.env --experimental-strip-types scripts/eval-parser.ts",
+        "enroll": "node --env-file=.env scripts/enroll-token.mjs"
+    },
+    "devDependencies": {
+        "@anthropic-ai/sdk": "^1.17.0",
+        "@iconify-json/heroicons": "^1.2.3",
+        "@nuxt/ui": "^4.13.1",
+        "@simplewebauthn/browser": "^13.0.0",
+        "@simplewebauthn/server": "^13.3.2",
+        "@types/node": "^26.6.11",
+        "@types/pg": "^8.23.1",
+        "drizzle-kit": "^0.31.11",
+        "drizzle-orm": "0.45.4",
+        "esbuild": ">=0.28.1",
+        "nuxt": "^4.7.1",
+        "nuxt-auth-utils": "^0.6.2",
+        "pg": "8.23.1",
+        "tslog": "^5.5.0",
+        "typescript": "^5.7.0",
+        "vue": "^3.5.47",
+        "vue-router": "^5.6.1",
+        "vue-tsc": "^3.3.14",
+        "zod": "^4.6.7"
+    }
+}
