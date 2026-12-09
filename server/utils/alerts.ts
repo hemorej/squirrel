@@ -2,8 +2,8 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { dueAlerts, elapsedPercent, type AlertRule } from '../../shared/utils/alerts'
 import { periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
 import { useDB } from '../db'
-import { alertRules, alertsSent, allocations, buckets, entries } from '../db/schema'
-import { todayInToronto } from './ledger'
+import { alertRules, alertsSent, buckets } from '../db/schema'
+import { loadBucketYear, todayInToronto } from './ledger'
 import { pushConfigured, sendPush, type PushMessage } from './push'
 
 type Bucket = typeof buckets.$inferSelect
@@ -13,13 +13,9 @@ const ALERT_LOCK = 7_301
 
 /** Where one bucket stands today, in the terms alerts use. */
 async function standing(bucket: Bucket, today: string) {
-  const db = useDB()
-  const [amounts, history] = await Promise.all([
-    db.select().from(allocations).where(eq(allocations.bucketId, bucket.id)),
-    db.select().from(entries).where(and(eq(entries.bucketId, bucket.id), isNull(entries.deletedAt))),
-  ])
+  const { amounts, history, earlierCents } = await loadBucketYear(bucket, today.slice(0, 4))
   if (bucket.kind === 'savings') {
-    const s = savingsStatus(amounts, history, today)
+    const s = savingsStatus(amounts, history, today, earlierCents)
     // unrounded, so 49.6% does not count as 50%
     return { period: 'yearly' as const, usedPercent: s.targetCents > 0 ? s.progressCents / s.targetCents * 100 : 0, elapsed: elapsedPercent('yearly', today),
       line: `${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} saved`, hasBudget: s.targetCents > 0 }

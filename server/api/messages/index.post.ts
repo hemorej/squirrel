@@ -13,7 +13,7 @@ const allowCall = createRateLimiter(100, 24 * 60 * 60_000)
 // an attempt older than this is presumed dead and may be taken over; well above the Claude call's worst case
 const STALE_MS = 2 * 60_000
 
-type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof summarizeEntry>> | null }
+type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof entryReport>>['summary'] | null }
 
 export default defineEventHandler(async (event): Promise<Result> => {
   const body = Body.safeParse(await readBody(event))
@@ -114,8 +114,7 @@ export default defineEventHandler(async (event): Promise<Result> => {
 
 async function safeReport(entryId: number) {
   try {
-    const [reply, summary] = await Promise.all([describeEntry(entryId), summarizeEntry(entryId)])
-    return { reply, summary }
+    return await entryReport(entryId)
   }
   catch (err) {
     getLogger('messages').error('messages.report_failed', { entryId, reason: String((err as Error)?.message ?? err).slice(0, 300) })
