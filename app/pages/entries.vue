@@ -75,7 +75,7 @@ const forget = (merchantKey: string) => attempt(async () => {
       <SquirrelMascot pose="ready" :size="44" />
       <h1 class="text-3xl">Entries</h1>
     </header>
-    <NuxtLink to="/" class="mt-2 inline-block font-extrabold underline">Add an entry</NuxtLink>
+    <nav class="mt-2 flex gap-4 font-extrabold"><NuxtLink to="/" class="underline">Add an entry</NuxtLink><NuxtLink to="/buckets" class="underline">Buckets</NuxtLink></nav>
 
     <div class="mt-4 flex gap-4">
       <label>Year <input v-model.number="year" type="number" class="field w-24"></label>

@@ -108,6 +108,7 @@ async function signOut() {
     <footer class="mt-auto flex items-center justify-between pt-6">
       <UButton variant="ghost" color="neutral" icon="i-heroicons-arrow-right-start-on-rectangle" @click="signOut">Sign out</UButton>
       <UButton class="hidden md:inline-flex" variant="ghost" color="neutral" to="/entries">Entries</UButton>
+      <UButton class="hidden md:inline-flex" variant="ghost" color="neutral" to="/buckets">Buckets</UButton>
     </footer>
   </main>
 </template>
