@@ -105,7 +105,7 @@ const forget = (merchantKey: string) => attempt(async () => {
     <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load entries.</p>
 
     <div class="sticker-card overflow-x-auto">
-      <table class="w-full text-left">
+      <table class="striped w-full text-left">
         <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss">
           <tr><th>Date</th><th>Merchant</th><th>Bucket</th><th>Type</th><th class="text-right">Amount</th><th><span class="sr-only">Actions</span></th></tr>
         </thead>

@@ -114,7 +114,8 @@ const removeAlert = (id: number) => attempt(async () => {
   await $fetch(`/api/alert-rules/${id}`, { method: 'DELETE' })
 })
 
-const active = computed(() => data.value?.buckets.filter(b => !b.archived) ?? [])
+// The built-in Other bucket always comes after the custom ones.
+const active = computed(() => (data.value?.buckets.filter(b => !b.archived) ?? []).sort((a, b) => Number(a.isFallback) - Number(b.isFallback)))
 const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archived) ?? [])
 </script>
 
@@ -125,91 +126,102 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
     <p class="mt-2 min-h-6 font-bold" aria-live="polite">{{ message }}</p>
     <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load buckets.</p>
 
-    <section v-for="b in active" :key="b.id" class="sticker-card mt-6 grid gap-1 p-6">
+    <section v-for="b in active" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8">
       <h2 class="text-2xl">{{ b.name }}</h2>
-      <p v-if="b.description">{{ b.description }}</p>
+      <p v-if="b.description" class="mt-1 text-moss">{{ b.description }}</p>
 
-      <p v-if="b.isFallback">Anything that fits no other bucket lands here. It has no budget and no alerts.</p>
+      <p v-if="b.isFallback" class="mt-4">Anything that fits no other bucket lands here. It has no budget and no alerts.</p>
       <template v-else>
-        <template v-if="b.spend">
-          <p class="flex flex-wrap items-center gap-3">
-            <span class="num text-xl">{{ formatCents(b.spend.spentCents) }}</span> of {{ formatCents(b.spend.availableCents) }} used
-            <StatusChip :status="spendState(b.spend.percent, b.spend.spentCents, b.spend.availableCents)" />
+        <div class="mt-5 grid gap-2 border-t-2 border-sage-deep pt-5">
+          <template v-if="b.spend">
+            <p class="flex flex-wrap items-center gap-3">
+              <span class="num text-2xl">{{ formatCents(b.spend.spentCents) }}</span> <span>of {{ formatCents(b.spend.availableCents) }} used</span>
+              <StatusChip :status="spendState(b.spend.percent, b.spend.spentCents, b.spend.availableCents)" />
+            </p>
+            <p class="text-sm text-moss">{{ b.period === 'monthly' ? 'Unspent or overspent money carries forward within the year.' : 'Resets Jan 1, nothing carries over.' }}</p>
+          </template>
+          <p v-if="b.savings">
+            yearly target · {{ formatCents(b.savings.progressCents) }} of {{ formatCents(b.savings.targetCents) }}
+            <template v-if="b.savings.percent !== null">({{ b.savings.percent }}%)</template>
+            · {{ formatCents(b.savings.totalCents) }} saved in total
           </p>
-          <p class="text-sm text-moss">{{ b.period === 'monthly' ? 'Unspent or overspent money carries forward within the year.' : 'Resets Jan 1, nothing carries over.' }}</p>
-        </template>
-        <p v-if="b.savings">
-          yearly target · {{ formatCents(b.savings.progressCents) }} of {{ formatCents(b.savings.targetCents) }}
-          <template v-if="b.savings.percent !== null">({{ b.savings.percent }}%)</template>
-          · {{ formatCents(b.savings.totalCents) }} saved in total
-        </p>
-        <form class="mt-2 flex items-end gap-2" @submit.prevent="saveAmount(b)">
-          <label>{{ b.kind === 'savings' ? 'Yearly target' : `${b.period === 'yearly' ? 'Yearly' : 'Monthly'} budget` }} ($)
-            <input v-model="amounts[b.id]" :name="`amount-${b.id}`" class="field block w-32">
-          </label>
-          <UButton type="submit" size="sm">Save from this {{ b.period === 'yearly' ? 'year' : 'month' }}</UButton>
-        </form>
+          <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="saveAmount(b)">
+            <label class="grid gap-1">{{ b.kind === 'savings' ? 'Yearly target' : `${b.period === 'yearly' ? 'Yearly' : 'Monthly'} budget` }} ($)
+              <input v-model="amounts[b.id]" :name="`amount-${b.id}`" class="field block w-36">
+            </label>
+            <UButton type="submit" size="lg">Save from this {{ b.period === 'yearly' ? 'year' : 'month' }}</UButton>
+          </form>
+        </div>
       </template>
 
-      <div v-if="b.kind === 'savings'" class="mt-3">
-        <form class="flex flex-wrap items-end gap-2" @submit.prevent="addSaving(b)">
+      <div v-if="b.kind === 'savings'" class="mt-6 border-t-2 border-sage-deep pt-5">
+        <h3 class="font-display text-lg">Record savings</h3>
+        <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addSaving(b)">
           <select v-model="savings[b.id]!.type" class="field">
             <option value="contribution">Add to savings</option>
             <option value="withdrawal">Withdraw</option>
           </select>
-          <label>Amount <input v-model="savings[b.id]!.amount" :name="`saving-${b.id}`" class="field block w-28"></label>
-          <label>Date <input v-model="savings[b.id]!.occurredOn" type="date" required class="field block"></label>
-          <UButton type="submit" size="sm">Record</UButton>
+          <label class="grid gap-1">Amount <input v-model="savings[b.id]!.amount" :name="`saving-${b.id}`" class="field block w-28"></label>
+          <label class="grid gap-1">Date <input v-model="savings[b.id]!.occurredOn" type="date" required class="field block"></label>
+          <UButton type="submit" size="lg">Record</UButton>
         </form>
       </div>
 
-      <div v-if="!b.isFallback" class="mt-3">
+      <div v-if="!b.isFallback" class="mt-6 border-t-2 border-sage-deep pt-5">
         <h3 class="font-display text-lg">Subcategories <span class="font-sans text-sm text-moss">(labels only, no budgets)</span></h3>
-        <ul>
-          <li v-for="s in b.subcategories" :key="s.id" :class="{ 'opacity-50': s.archived }">
-            {{ s.name }}<template v-if="s.description"> — {{ s.description }}</template><template v-if="s.archived"> (archived)</template>
-            <UButton variant="ghost" size="xs" @click="renameSub(s.id, s.name)">Rename</UButton>
-            <UButton variant="ghost" size="xs" @click="describeSub(s.id, s.description)">Describe</UButton>
-            <UButton variant="ghost" size="xs" @click="archiveSub(s.id, !s.archived)">{{ s.archived ? 'Restore' : 'Archive' }}</UButton>
+        <p v-if="!b.subcategories.length" class="mt-2 text-sm text-moss">No subcategories yet.</p>
+        <ul class="mt-2 divide-y-2 divide-sage-deep">
+          <li v-for="s in b.subcategories" :key="s.id" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5" :class="{ 'opacity-50': s.archived }">
+            <div class="min-w-0">
+              <span class="font-extrabold">{{ s.name }}</span><span v-if="s.archived" class="text-sm text-moss"> (archived)</span>
+              <span v-if="s.description" class="block text-sm text-moss">{{ s.description }}</span>
+            </div>
+            <div class="flex shrink-0 gap-1">
+              <UButton variant="ghost" color="neutral" size="sm" @click="renameSub(s.id, s.name)">Rename</UButton>
+              <UButton variant="ghost" color="neutral" size="sm" @click="describeSub(s.id, s.description)">Describe</UButton>
+              <UButton variant="ghost" color="neutral" size="sm" @click="archiveSub(s.id, !s.archived)">{{ s.archived ? 'Restore' : 'Archive' }}</UButton>
+            </div>
           </li>
         </ul>
-        <form class="mt-1 flex flex-wrap gap-2" @submit.prevent="addSub(b)">
+        <form class="mt-4 flex flex-wrap items-center gap-3" @submit.prevent="addSub(b)">
           <input v-model="subForms[b.id]!.name" :name="`sub-name-${b.id}`" placeholder="New subcategory" required maxlength="60" class="field">
-          <input v-model="subForms[b.id]!.description" placeholder="What belongs here (optional)" maxlength="300" class="field w-64">
-          <UButton type="submit" size="sm">Add</UButton>
+          <input v-model="subForms[b.id]!.description" placeholder="What belongs here (optional)" maxlength="300" class="field min-w-0 flex-1 sm:max-w-xs">
+          <UButton type="submit" size="lg">Add</UButton>
         </form>
       </div>
 
-      <div v-if="!b.isFallback" class="mt-3">
+      <div v-if="!b.isFallback" class="mt-6 border-t-2 border-sage-deep pt-5">
         <h3 class="font-display text-lg">Alerts <span class="font-sans text-sm text-moss">(each is sent once per {{ b.period === 'monthly' ? 'month' : 'year' }})</span></h3>
-        <p v-if="!b.alerts.length" class="text-sm text-moss">No alerts. Add one below.</p>
-        <ul>
-          <li v-for="a in b.alerts" :key="a.id" class="flex flex-wrap items-center gap-2 py-1" :class="{ 'opacity-60': !a.enabled }">
+        <p v-if="!b.alerts.length" class="mt-2 text-sm text-moss">No alerts. Add one below.</p>
+        <ul class="mt-2 divide-y-2 divide-sage-deep">
+          <li v-for="a in b.alerts" :key="a.id" class="flex flex-wrap items-center gap-3 py-2.5" :class="{ 'opacity-60': !a.enabled }">
             <span class="w-28 font-extrabold">{{ alertKindLabel[a.kind].label }}</span>
             <input :value="a.percent" :name="`alert-${a.id}`" inputmode="numeric" :aria-label="`${alertKindLabel[a.kind].label} percent`" class="field w-20" @change="changeAlert(a.id, ($event.target as HTMLInputElement).value)">
             <span>%</span>
-            <UButton variant="ghost" size="xs" @click="toggleAlert(a.id, !a.enabled)">{{ a.enabled ? 'Turn off' : 'Turn on' }}</UButton>
-            <UButton variant="ghost" size="xs" color="error" @click="removeAlert(a.id)">Delete</UButton>
+            <div class="ml-auto flex gap-1">
+              <UButton variant="ghost" color="neutral" size="sm" @click="toggleAlert(a.id, !a.enabled)">{{ a.enabled ? 'Turn off' : 'Turn on' }}</UButton>
+              <UButton variant="ghost" size="sm" color="error" @click="removeAlert(a.id)">Delete</UButton>
+            </div>
           </li>
         </ul>
-        <form class="mt-1 flex flex-wrap items-end gap-2" @submit.prevent="addAlert(b)">
-          <label>Type
+        <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="addAlert(b)">
+          <label class="grid gap-1">Type
             <select v-model="alertForms[b.id]!.kind" :name="`alert-kind-${b.id}`" class="field block">
               <option v-for="k in alertKindsFor(b.kind)" :key="k" :value="k">{{ alertKindLabel[k].label }}</option>
             </select>
           </label>
-          <label>Percent <input v-model="alertForms[b.id]!.percent" :name="`alert-percent-${b.id}`" inputmode="numeric" required class="field block w-20"></label>
-          <UButton type="submit" size="sm">Add alert</UButton>
+          <label class="grid gap-1">Percent <input v-model="alertForms[b.id]!.percent" :name="`alert-percent-${b.id}`" inputmode="numeric" required class="field block w-24"></label>
+          <UButton type="submit" size="lg">Add alert</UButton>
         </form>
-        <p class="mt-1 text-sm text-moss">{{ alertKindLabel[alertForms[b.id]!.kind].label }}: {{ alertKindLabel[alertForms[b.id]!.kind].hint }}.</p>
+        <p class="mt-2 text-sm text-moss">{{ alertKindLabel[alertForms[b.id]!.kind].label }}: {{ alertKindLabel[alertForms[b.id]!.kind].hint }}.</p>
       </div>
 
-      <div class="mt-3 flex gap-2">
+      <div class="mt-6 flex gap-1 border-t-2 border-sage-deep pt-4">
         <template v-if="!b.isFallback">
-          <UButton variant="ghost" size="xs" @click="rename(b)">Rename</UButton>
-          <UButton variant="ghost" size="xs" color="error" @click="archive(b, true)">Archive</UButton>
+          <UButton variant="ghost" color="neutral" size="sm" @click="rename(b)">Rename</UButton>
+          <UButton variant="ghost" size="sm" color="error" @click="archive(b, true)">Archive</UButton>
         </template>
-        <UButton variant="ghost" size="xs" @click="describe(b)">Describe</UButton>
+        <UButton variant="ghost" color="neutral" size="sm" @click="describe(b)">Describe</UButton>
       </div>
     </section>
 

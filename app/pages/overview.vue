@@ -7,7 +7,8 @@ const year = computed(() => Number(data.value?.today.slice(0, 4)))
 const { data: ent } = await useFetch('/api/entries', { query: { year: new Date().getFullYear() } })
 
 const today = computed(() => data.value?.today ?? '')
-const active = computed(() => data.value?.buckets.filter(b => !b.archived) ?? [])
+// The built-in Other bucket always comes after the custom ones.
+const active = computed(() => (data.value?.buckets.filter(b => !b.archived) ?? []).sort((a, b) => Number(a.isFallback) - Number(b.isFallback)))
 const other = computed(() => active.value.find(b => b.isFallback))
 const yearPct = computed(() => (today.value ? Math.round(elapsedPercent('yearly', today.value)) : 0))
 const otherEntries = computed(() => ent.value?.entries.filter(e => e.bucketId === other.value?.id) ?? [])

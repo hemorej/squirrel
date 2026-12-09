@@ -158,7 +158,6 @@ const mascot = computed(() => busy.value ? 'sending' : error.value ? 'oops' : un
 
       <div v-else-if="!busy" class="flex items-end gap-3">
         <SquirrelMascot pose="ready" :size="110" />
-        <p class="pb-4 text-moss">Try “20$ cafe augusta dec 5”</p>
       </div>
 
       <div v-if="push.state.value === 'on'" class="flex flex-wrap items-center gap-2">
