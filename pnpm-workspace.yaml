@@ -10,6 +10,8 @@ overrides:
   '@nuxt/schema': '^4.6.4'
   '@nuxt/devtools': '-'
   esbuild: '>=0.28.1'
+  tar: '>=8.0.2'
+  readdir-glob>minimatch: '>=11.0.8'
 
 allowedDeprecatedVersions:
   '@esbuild-kit/core-utils': '3.3.2'
