@@ -65,6 +65,9 @@ export const messages = pgTable('messages', {
   status: text({ enum: ['pending', 'recorded', 'clarify', 'failed'] }).notNull(),
   reply: text(),
   createdAt: createdAt(),
+  // when the current attempt took the message, and which attempt that is; a stale attempt cannot record it
+  claimedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  attempt: integer().notNull().default(1),
 }, t => [
   check('messages_status', sql`${t.status} in ('pending','recorded','clarify','failed')`),
 ])
@@ -84,6 +87,8 @@ export const entries = pgTable('entries', {
   deletedAt: timestamp({ withTimezone: true }),
 }, t => [
   index('entries_bucket_date').on(t.bucketId, t.occurredOn).where(sql`${t.deletedAt} is null`),
+  // one entry per message, whatever retries happen
+  uniqueIndex('entries_message_id').on(t.messageId),
   check('entries_type', sql`${t.type} in ('expense','refund','contribution','withdrawal')`),
   check('entries_amount', sql`${t.amountCents} > 0`),
   // a subcategory must belong to the entry's bucket

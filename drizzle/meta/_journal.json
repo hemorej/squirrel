@@ -22,6 +22,13 @@
       "when": 1796774616960,
       "tag": "0002_enrollment_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796844112009,
+      "tag": "0003_message_claims",
+      "breakpoints": true
     }
   ]
 }
