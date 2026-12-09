@@ -42,6 +42,7 @@ let queue: Promise<unknown> = Promise.resolve()
 /**
  * Sends any alerts now due, for one bucket or all. An alert counts as sent only once a device accepted it,
  * so one that fires before alerts are enabled arrives when they are. Safe to run as often as you like.
+ * Throws, after checking every bucket, if a send failed and should be retried.
  */
 export function evaluateAlerts(onlyBucketId?: number) {
   // One check at a time (the daily run and a new entry can overlap), so nothing is sent twice.
@@ -56,6 +57,7 @@ async function checkAlerts(onlyBucketId?: number) {
   const log = getLogger('alerts')
   const today = todayInToronto()
   const rows = await db.select().from(buckets).where(and(isNull(buckets.archivedAt), eq(buckets.isFallback, false)))
+  let undelivered = 0
   for (const bucket of rows.filter(b => !onlyBucketId || b.id === onlyBucketId)) {
     const rules = await db.select().from(alertRules).where(and(eq(alertRules.bucketId, bucket.id), eq(alertRules.enabled, true)))
     if (!rules.length) continue
@@ -68,7 +70,11 @@ async function checkAlerts(onlyBucketId?: number) {
     const { fire, mark } = dueAlerts(rules, sent, st.usedPercent, st.elapsed)
 
     const delivered = new Set<number>()
-    for (const rule of fire) if (await sendPush(wording(bucket, rule, st)) > 0) delivered.add(rule.id)
+    for (const rule of fire) {
+      const result = await sendPush(wording(bucket, rule, st))
+      if (result.delivered) delivered.add(rule.id)
+      else if (result.failed) undelivered++
+    }
     // record what was handled; lower thresholds that were skipped over go with the one that was sent
     const handled = mark.filter(id => !fire.some(f => f.id === id) || delivered.has(id))
     const skippedAll = fire.length > 0 && delivered.size === 0
@@ -76,6 +82,7 @@ async function checkAlerts(onlyBucketId?: number) {
     if (toRecord.length) await db.insert(alertsSent).values(toRecord.map(ruleId => ({ ruleId, periodStart: start }))).onConflictDoNothing()
     if (fire.length) log.info('alerts.sent', { bucketId: bucket.id, fired: fire.map(f => f.id), delivered: [...delivered], configured: pushConfigured() })
   }
+  if (undelivered) throw new Error(`${undelivered} alert(s) could not be delivered`)
 }
 
 /** One notification with every bucket's standing. */

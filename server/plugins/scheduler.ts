@@ -42,7 +42,13 @@ export default defineNitroPlugin(() => {
     const now = clockIn(TIME_ZONE)
     try {
       if (now.hour >= 9) await runOnce('daily-alerts', now.date, () => evaluateAlerts())
-      if (now.sunday && now.hour >= 18) await runOnce('weekly-summary', now.date, async () => sendPush(await weeklySummary()))
+      if (now.sunday && now.hour >= 18) {
+        await runOnce('weekly-summary', now.date, async () => {
+          const { delivered, failed } = await sendPush(await weeklySummary())
+          // having no devices is not a failure; every device refusing is
+          if (!delivered && failed) throw new Error('weekly summary could not be delivered')
+        })
+      }
     }
     catch (err) {
       log.error('scheduler.failed', { reason: String((err as Error)?.message ?? err).slice(0, 300) })
