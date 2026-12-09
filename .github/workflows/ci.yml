@@ -115,9 +115,12 @@ jobs:
           name: release
           path: artifact
 
+      # Pinned: with `version: latest` the action asks the GitHub API for the newest release, and when that
+      # call is rate limited (403) it silently installs doctl 1.98.1, which has no `secrets` command.
       - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
         with:
           token: ${{ secrets.DO_SECRETS_TOKEN }}
+          version: 2.7.0
 
       - name: Assemble release (artifact + rendered .env + sha)
         env:
