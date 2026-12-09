@@ -2,6 +2,7 @@
 definePageMeta({ layout: 'desktop' })
 import { parseDollars } from '#shared/utils/entryInput'
 import { spendState } from '#shared/utils/status'
+import { alertKindLabel, alertKindsFor, type AlertKind } from '#shared/utils/alertRules'
 
 const { data, refresh, error: loadError } = await useFetch('/api/buckets')
 type Bucket = NonNullable<typeof data.value>['buckets'][number]
@@ -10,6 +11,7 @@ const message = ref('')
 const amounts = reactive<Record<number, string>>({})
 const subForms = reactive<Record<number, { name: string, description: string }>>({})
 const savings = reactive<Record<number, { type: 'contribution' | 'withdrawal', amount: string, occurredOn: string }>>({})
+const alertForms = reactive<Record<number, { kind: AlertKind, percent: string }>>({})
 const created = reactive({ name: '', description: '', kind: 'spend' as 'spend' | 'savings', period: 'yearly' as 'monthly' | 'yearly', amount: '' })
 
 const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2))
@@ -17,6 +19,7 @@ watch(data, (d) => {
   for (const b of d?.buckets ?? []) {
     amounts[b.id] = dollars(b.amountCents)
     subForms[b.id] ??= { name: '', description: '' }
+    alertForms[b.id] ??= { kind: alertKindsFor(b.kind)[0]!, percent: '' }
     savings[b.id] ??= { type: 'contribution', amount: '', occurredOn: d!.today }
   }
 }, { immediate: true })
@@ -91,6 +94,26 @@ const addSaving = (b: Bucket) => attempt(async () => {
   return form.type === 'contribution' ? 'Contribution added.' : 'Withdrawal recorded.'
 })
 
+const addAlert = (b: Bucket) => attempt(async () => {
+  const form = alertForms[b.id]!
+  const percent = Number(form.percent)
+  if (!Number.isInteger(percent)) return 'Enter a whole number, such as 75.'
+  await call(`/api/buckets/${b.id}/alerts`, 'POST', { kind: form.kind, percent })
+  form.percent = ''
+  return 'Alert added.'
+})
+const changeAlert = (id: number, percent: string) => attempt(async () => {
+  const value = Number(percent)
+  if (!Number.isInteger(value)) return 'Enter a whole number, such as 75.'
+  await call(`/api/alert-rules/${id}`, 'PATCH', { percent: value })
+  return 'Alert updated.'
+})
+const toggleAlert = (id: number, enabled: boolean) => attempt(() => call(`/api/alert-rules/${id}`, 'PATCH', { enabled }).then(() => undefined))
+const removeAlert = (id: number) => attempt(async () => {
+  if (!confirm('Delete this alert?')) return
+  await $fetch(`/api/alert-rules/${id}`, { method: 'DELETE' })
+})
+
 const active = computed(() => data.value?.buckets.filter(b => !b.archived) ?? [])
 const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archived) ?? [])
 </script>
@@ -155,6 +178,30 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
           <input v-model="subForms[b.id]!.description" placeholder="What belongs here (optional)" maxlength="300" class="field w-64">
           <UButton type="submit" size="sm">Add</UButton>
         </form>
+      </div>
+
+      <div v-if="!b.isFallback" class="mt-3">
+        <h3 class="font-display text-lg">Alerts <span class="font-sans text-sm text-moss">(each is sent once per {{ b.period === 'monthly' ? 'month' : 'year' }})</span></h3>
+        <p v-if="!b.alerts.length" class="text-sm text-moss">No alerts. Add one below.</p>
+        <ul>
+          <li v-for="a in b.alerts" :key="a.id" class="flex flex-wrap items-center gap-2 py-1" :class="{ 'opacity-60': !a.enabled }">
+            <span class="w-28 font-extrabold">{{ alertKindLabel[a.kind].label }}</span>
+            <input :value="a.percent" :name="`alert-${a.id}`" inputmode="numeric" :aria-label="`${alertKindLabel[a.kind].label} percent`" class="field w-20" @change="changeAlert(a.id, ($event.target as HTMLInputElement).value)">
+            <span>%</span>
+            <UButton variant="ghost" size="xs" @click="toggleAlert(a.id, !a.enabled)">{{ a.enabled ? 'Turn off' : 'Turn on' }}</UButton>
+            <UButton variant="ghost" size="xs" color="error" @click="removeAlert(a.id)">Delete</UButton>
+          </li>
+        </ul>
+        <form class="mt-1 flex flex-wrap items-end gap-2" @submit.prevent="addAlert(b)">
+          <label>Type
+            <select v-model="alertForms[b.id]!.kind" :name="`alert-kind-${b.id}`" class="field block">
+              <option v-for="k in alertKindsFor(b.kind)" :key="k" :value="k">{{ alertKindLabel[k].label }}</option>
+            </select>
+          </label>
+          <label>Percent <input v-model="alertForms[b.id]!.percent" :name="`alert-percent-${b.id}`" inputmode="numeric" required class="field block w-20"></label>
+          <UButton type="submit" size="sm">Add alert</UButton>
+        </form>
+        <p class="mt-1 text-sm text-moss">{{ alertKindLabel[alertForms[b.id]!.kind].label }}: {{ alertKindLabel[alertForms[b.id]!.kind].hint }}.</p>
       </div>
 
       <div class="mt-3 flex gap-2">
