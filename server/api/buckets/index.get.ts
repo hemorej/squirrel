@@ -1,21 +1,21 @@
 import { allocationFor, periodStart, savingsStatus, spendStatus } from '../../../shared/utils/budget'
 import { useDB } from '../../db'
 import { alertRules, allocations, buckets, entries, subcategories } from '../../db/schema'
-import { byBucket, inYear, savedBefore, todayInToronto } from '../../utils/ledger'
+import { byBucket, inYear, savedOutside, todayInToronto } from '../../utils/ledger'
 
 /** Every bucket with its current amount and where it stands today. */
 export default defineEventHandler(async () => {
   const db = useDB()
   const today = todayInToronto()
   const year = today.slice(0, 4)
-  // statuses only look at this year; savings totals add what was saved before it
-  const [bucketRows, subRows, allocRows, entryRows, ruleRows, earlier] = await Promise.all([
+  // statuses only look at this year; savings totals add what was saved in other years
+  const [bucketRows, subRows, allocRows, entryRows, ruleRows, otherYears] = await Promise.all([
     db.select().from(buckets).orderBy(buckets.id),
     db.select().from(subcategories).orderBy(subcategories.id),
     db.select().from(allocations),
     db.select().from(entries).where(inYear(year)),
     db.select().from(alertRules).orderBy(alertRules.kind, alertRules.percent),
-    savedBefore(year),
+    savedOutside(year),
   ])
   const [subsOf, amountsOf, entriesOf, rulesOf] = [byBucket(subRows), byBucket(allocRows), byBucket(entryRows), byBucket(ruleRows)]
   return {
@@ -33,7 +33,7 @@ export default defineEventHandler(async () => {
       if (b.isFallback) return { ...base, amountCents: null, spend: null, savings: null }
       const amountCents = allocationFor(amounts, periodStart(b.period!, today))
       return b.kind === 'savings'
-        ? { ...base, amountCents, spend: null, savings: savingsStatus(amounts, history, today, earlier.get(b.id) ?? 0) }
+        ? { ...base, amountCents, spend: null, savings: savingsStatus(amounts, history, today, otherYears.get(b.id) ?? 0) }
         : { ...base, amountCents, spend: spendStatus(b.period!, b.startsOn, amounts, history, today), savings: null }
     }),
   }

@@ -13,9 +13,9 @@ const ALERT_LOCK = 7_301
 
 /** Where one bucket stands today, in the terms alerts use. */
 async function standing(bucket: Bucket, today: string) {
-  const { amounts, history, earlierCents } = await loadBucketYear(bucket, today.slice(0, 4))
+  const { amounts, history, otherYearsCents } = await loadBucketYear(bucket, today.slice(0, 4))
   if (bucket.kind === 'savings') {
-    const s = savingsStatus(amounts, history, today, earlierCents)
+    const s = savingsStatus(amounts, history, today, otherYearsCents)
     // unrounded, so 49.6% does not count as 50%
     return { period: 'yearly' as const, usedPercent: s.targetCents > 0 ? s.progressCents / s.targetCents * 100 : 0, elapsed: elapsedPercent('yearly', today),
       line: `${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} saved`, hasBudget: s.targetCents > 0 }

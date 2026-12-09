@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lt, lte, sql } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { useDB } from '../db'
 import { allocations, buckets, entries, merchantRules, subcategories } from '../db/schema'
 import type { ParserContext } from '../parser/rules'
@@ -41,28 +41,28 @@ export const inYear = (year: string | number, bucketIds?: number[]) => and(
   bucketIds ? inArray(entries.bucketId, bucketIds) : undefined,
 )
 
-/** Net saved before `year`, per bucket: what savingsStatus needs besides the year's own entries. */
-export async function savedBefore(year: string | number, bucketIds?: number[]): Promise<Map<number, number>> {
+/** Net saved outside `year` (before and after), per bucket: what savingsStatus needs besides the year's own entries. */
+export async function savedOutside(year: string | number, bucketIds?: number[]): Promise<Map<number, number>> {
   const rows = await useDB()
     .select({
       bucketId: entries.bucketId,
       net: sql<string>`sum(case when ${entries.type} in ('refund','withdrawal') then -${entries.amountCents} else ${entries.amountCents} end)`,
     })
     .from(entries)
-    .where(and(isNull(entries.deletedAt), lt(entries.occurredOn, `${year}-01-01`), bucketIds ? inArray(entries.bucketId, bucketIds) : undefined))
+    .where(and(isNull(entries.deletedAt), or(lt(entries.occurredOn, `${year}-01-01`), gt(entries.occurredOn, `${year}-12-31`)), bucketIds ? inArray(entries.bucketId, bucketIds) : undefined))
     .groupBy(entries.bucketId)
   return new Map(rows.map(r => [r.bucketId, Number(r.net)]))
 }
 
-/** Everything a bucket's status for one year needs, without reading earlier years' entries. */
+/** Everything a bucket's status for one year needs, without reading other years' entries. */
 export async function loadBucketYear(bucket: { id: number, kind: 'spend' | 'savings' }, year: string) {
   const db = useDB()
-  const [amounts, history, earlier] = await Promise.all([
+  const [amounts, history, others] = await Promise.all([
     db.select().from(allocations).where(eq(allocations.bucketId, bucket.id)),
     db.select().from(entries).where(and(eq(entries.bucketId, bucket.id), inYear(year))),
-    bucket.kind === 'savings' ? savedBefore(year, [bucket.id]) : Promise.resolve(new Map<number, number>()),
+    bucket.kind === 'savings' ? savedOutside(year, [bucket.id]) : Promise.resolve(new Map<number, number>()),
   ])
-  return { amounts, history, earlierCents: earlier.get(bucket.id) ?? 0 }
+  return { amounts, history, otherYearsCents: others.get(bucket.id) ?? 0 }
 }
 
 /** What was recorded and where the bucket now stands: one line for the reply, and the parts for the phone's "Stashed" card. */
@@ -84,9 +84,9 @@ export async function entryReport(entryId: number) {
   if (bucket.isFallback) return { reply: what, summary: base }
 
   const year = entry.occurredOn.slice(0, 4)
-  const { amounts, history, earlierCents } = await loadBucketYear(bucket, year)
+  const { amounts, history, otherYearsCents } = await loadBucketYear(bucket, year)
   if (bucket.kind === 'savings') {
-    const s = savingsStatus(amounts, history, entry.occurredOn, earlierCents)
+    const s = savingsStatus(amounts, history, entry.occurredOn, otherYearsCents)
     return {
       reply: `${what}\n${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} for ${year} · ${formatCents(s.totalCents)} saved in total`,
       summary: { ...base, savings: s },
