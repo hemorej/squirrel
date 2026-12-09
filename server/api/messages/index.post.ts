@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { and, eq, lt, or } from 'drizzle-orm'
+import { and, eq, lt, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { createRateLimiter } from '../../../shared/utils/authRules'
 import { useDB } from '../../db'
@@ -10,8 +10,10 @@ import { InvalidParse } from '../../parser/rules'
 const Body = z.object({ clientId: z.uuid(), text: z.string().trim().min(1).max(500) })
 // daily cap on Claude calls (resets if the server restarts)
 const allowCall = createRateLimiter(100, 24 * 60 * 60_000)
+// an attempt older than this is presumed dead and may be taken over; well above the Claude call's worst case
+const STALE_MS = 2 * 60_000
 
-type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof summarizeEntry>> | null }
+type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof entryReport>>['summary'] | null }
 
 export default defineEventHandler(async (event): Promise<Result> => {
   const body = Body.safeParse(await readBody(event))
@@ -23,11 +25,12 @@ export default defineEventHandler(async (event): Promise<Result> => {
   // Claim the message, so a retry or double tap never records it twice.
   let [message] = await db.insert(messages).values({ clientId, body: text, status: 'pending' }).onConflictDoNothing().returning()
   if (!message) {
-    // retake it only if it failed, or was left pending by a crash
-    ;[message] = await db.update(messages).set({ status: 'pending' })
+    // retake it only if it failed, or its current attempt was left pending by a crash
+    ;[message] = await db.update(messages)
+      .set({ status: 'pending', claimedAt: new Date(), attempt: sql`${messages.attempt} + 1` })
       .where(and(eq(messages.clientId, clientId), or(
         eq(messages.status, 'failed'),
-        and(eq(messages.status, 'pending'), lt(messages.createdAt, new Date(Date.now() - 2 * 60_000))),
+        and(eq(messages.status, 'pending'), lt(messages.claimedAt, new Date(Date.now() - STALE_MS))),
       )))
       .returning()
   }
@@ -36,54 +39,86 @@ export default defineEventHandler(async (event): Promise<Result> => {
     if (!done || done.status === 'pending' || done.status === 'failed') {
       throw createError({ statusCode: 409, statusMessage: 'Still working on that one. Try again shortly.' })
     }
+    if (done.status === 'clarify') return { status: 'clarify', reply: done.reply ?? '', entryId: null }
     const [entry] = await db.select().from(entries).where(eq(entries.messageId, done.id))
-    return { status: done.status, reply: done.reply ?? '', entryId: entry && !entry.deletedAt ? entry.id : null }
+    const live = entry && !entry.deletedAt ? entry.id : null
+    // the reply may be missing if the first attempt failed right after recording
+    const report = live && !done.reply ? await safeReport(live) : null
+    return { status: 'recorded', reply: done.reply ?? report?.reply ?? 'Recorded.', entryId: live, summary: report?.summary ?? null }
   }
 
-  const messageId = message.id
+  const { id: messageId, attempt } = message
+  // only this attempt may change the message; a newer one may have taken it over
+  const ours = and(eq(messages.id, messageId), eq(messages.attempt, attempt), eq(messages.status, 'pending'))
   const fail = async (statusCode: number, statusMessage: string) => {
-    await db.update(messages).set({ status: 'failed' }).where(eq(messages.id, messageId))
+    await db.update(messages).set({ status: 'failed' }).where(ours)
     return createError({ statusCode, statusMessage })
   }
 
-  if (!allowCall('claude')) throw await fail(429, 'Daily limit reached.')
-  const { anthropicApiKey } = useRuntimeConfig()
-  if (!anthropicApiKey) throw await fail(500, 'The Claude API key is not configured.')
-
-  const { context, bucketRows, subRows } = await loadParserContext()
-  let parsed
+  let parsed: Awaited<ReturnType<typeof parseMessage>>
+  let bucketId: number
+  let entryId: number
   try {
-    parsed = await parseMessage(new Anthropic({ apiKey: anthropicApiKey, timeout: 30_000, maxRetries: 1 }), context, message.body)
+    if (!allowCall('claude')) throw await fail(429, 'Daily limit reached.')
+    const { anthropicApiKey } = useRuntimeConfig()
+    if (!anthropicApiKey) throw await fail(500, 'The Claude API key is not configured.')
+
+    const { context, bucketRows, subRows } = await loadParserContext()
+    try {
+      // two tries at 20s stay under nginx's 60s proxy timeout
+      parsed = await parseMessage(new Anthropic({ apiKey: anthropicApiKey, timeout: 20_000, maxRetries: 1 }), context, message.body)
+    }
+    catch (err) {
+      if (!(err instanceof Anthropic.APIError) && !(err instanceof InvalidParse)) throw err
+      log.error('messages.parse_failed', { requestId: event.context.requestId, messageId, reason: err.message.slice(0, 300) })
+      throw await fail(502, 'Could not read that just now. Nothing was recorded.')
+    }
+
+    if (parsed.action === 'clarify') {
+      const [won] = await db.update(messages).set({ status: 'clarify', reply: parsed.question }).where(ours).returning({ id: messages.id })
+      if (!won) throw createError({ statusCode: 409, statusMessage: 'Still working on that one. Try again shortly.' })
+      return { status: 'clarify', reply: parsed.question, entryId: null }
+    }
+
+    const entry = parsed
+    const bucket = bucketRows.find(b => b.name === entry.bucket)!
+    bucketId = bucket.id
+    entryId = await db.transaction(async (tx) => {
+      const [won] = await tx.update(messages).set({ status: 'recorded' }).where(ours).returning({ id: messages.id })
+      if (!won) throw createError({ statusCode: 409, statusMessage: 'Still working on that one. Try again shortly.' })
+      const [row] = await tx.insert(entries).values({
+        bucketId: bucket.id,
+        subcategoryId: subRows.find(s => s.bucketId === bucket.id && s.name === entry.subcategory)?.id ?? null,
+        messageId,
+        type: entry.type,
+        amountCents: entry.amountCents,
+        occurredOn: entry.occurredOn,
+        merchant: entry.merchant,
+        note: entry.note,
+      }).returning({ id: entries.id })
+      return row!.id
+    })
   }
   catch (err) {
-    if (!(err instanceof Anthropic.APIError) && !(err instanceof InvalidParse)) throw err
-    log.error('messages.parse_failed', { requestId: event.context.requestId, messageId, reason: err.message.slice(0, 300) })
-    throw await fail(502, 'Could not read that just now. Nothing was recorded.')
+    // anything unexpected must not leave the message pending, or every retry would be refused
+    await db.update(messages).set({ status: 'failed' }).where(ours).catch(() => {})
+    throw err
   }
 
-  if (parsed.action === 'clarify') {
-    await db.update(messages).set({ status: 'clarify', reply: parsed.question }).where(eq(messages.id, messageId))
-    return { status: 'clarify', reply: parsed.question, entryId: null }
-  }
-
-  const bucket = bucketRows.find(b => b.name === parsed.bucket)!
-  const entryId = await db.transaction(async (tx) => {
-    const [entry] = await tx.insert(entries).values({
-      bucketId: bucket.id,
-      subcategoryId: subRows.find(s => s.bucketId === bucket.id && s.name === parsed.subcategory)?.id ?? null,
-      messageId,
-      type: parsed.type,
-      amountCents: parsed.amountCents,
-      occurredOn: parsed.occurredOn,
-      merchant: parsed.merchant,
-      note: parsed.note,
-    }).returning({ id: entries.id })
-    await tx.update(messages).set({ status: 'recorded' }).where(eq(messages.id, messageId))
-    return entry!.id
-  })
-  const reply = await describeEntry(entryId)
-  await db.update(messages).set({ reply }).where(eq(messages.id, messageId))
   log.info('messages.recorded', { requestId: event.context.requestId, messageId, entryId })
-  await alertsAfterEntry(bucket.id)
-  return { status: 'recorded', reply, entryId, summary: await summarizeEntry(entryId) }
+  // the entry is committed: a failure from here on must not tell the phone that nothing was recorded
+  const report = await safeReport(entryId)
+  if (report) await db.update(messages).set({ reply: report.reply }).where(eq(messages.id, messageId)).catch(() => {})
+  event.waitUntil(alertsAfterEntry(bucketId))
+  return { status: 'recorded', reply: report?.reply ?? 'Recorded.', entryId, summary: report?.summary ?? null }
 })
+
+async function safeReport(entryId: number) {
+  try {
+    return await entryReport(entryId)
+  }
+  catch (err) {
+    getLogger('messages').error('messages.report_failed', { entryId, reason: String((err as Error)?.message ?? err).slice(0, 300) })
+    return null
+  }
+}

@@ -37,3 +37,8 @@ test('a budget change starts with the current period', () => {
   assert.equal(periodStart('monthly', '2026-12-09'), '2026-12-01')
   assert.equal(periodStart('yearly', '2026-12-09'), '2026-01-01')
 })
+
+test('savings totals can start from an earlier sum', () => {
+  const s = savingsStatus([{ effectiveFrom: '2026-01-01', amountCents: 100_000 }], [e('2026-03-01', 10_000, 'contribution')], '2026-12-08', 20_000)
+  assert.deepEqual(s, { progressCents: 10_000, targetCents: 100_000, totalCents: 30_000, percent: 10 })
+})

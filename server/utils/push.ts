@@ -10,27 +10,32 @@ export const pushConfigured = () => {
   return !!vapidPublicKey && !!vapidPrivateKey
 }
 
-/** Sends to every saved device. Returns how many accepted it; devices the push service says are gone are forgotten. */
-export async function sendPush(message: PushMessage): Promise<number> {
+/**
+ * Sends to every saved device. Returns how many accepted it and how many failed in a way worth retrying;
+ * devices the push service says are gone are forgotten and count as neither.
+ */
+export async function sendPush(message: PushMessage): Promise<{ delivered: number, failed: number }> {
   const { vapidPublicKey, vapidPrivateKey, vapidSubject } = useRuntimeConfig()
-  if (!vapidPublicKey || !vapidPrivateKey) return 0
+  if (!vapidPublicKey || !vapidPrivateKey) return { delivered: 0, failed: 0 }
   const db = useDB()
   const log = getLogger('push')
   const devices = await db.select().from(pushSubscriptions)
   let delivered = 0
+  let failed = 0
   await Promise.all(devices.map(async (d) => {
     try {
       await sendNotification(
         { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
         JSON.stringify({ ...message, url: '/' }),
-        { vapidDetails: { subject: vapidSubject, publicKey: vapidPublicKey, privateKey: vapidPrivateKey }, TTL: 24 * 60 * 60, urgency: 'normal' },
+        { vapidDetails: { subject: vapidSubject, publicKey: vapidPublicKey, privateKey: vapidPrivateKey }, TTL: 24 * 60 * 60, urgency: 'normal', timeout: 5_000 },
       )
       delivered++
     }
     catch (err: any) {
       if (err?.statusCode === 404 || err?.statusCode === 410) await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, d.endpoint))
+      else failed++
       log.warn('push.failed', { status: err?.statusCode, reason: String(err?.message ?? err).slice(0, 200) })
     }
   }))
-  return delivered
+  return { delivered, failed }
 }

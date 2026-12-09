@@ -1,9 +1,9 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { yearHistory } from '../../shared/utils/history'
 import { useDB } from '../db'
 import { allocations, buckets, entries } from '../db/schema'
-import { todayInToronto } from '../utils/ledger'
+import { byBucket, inYear, todayInToronto } from '../utils/ledger'
 
 const Query = z.object({ year: z.coerce.number().int().min(2000).max(2100) })
 
@@ -15,19 +15,21 @@ export default defineEventHandler(async (event) => {
   const db = useDB()
   const today = todayInToronto()
   const [bucketRows, allocRows, entryRows] = await Promise.all([
-    db.select().from(buckets).where(and(eq(buckets.isFallback, false))).orderBy(buckets.id),
+    db.select().from(buckets).where(eq(buckets.isFallback, false)).orderBy(buckets.id),
     db.select().from(allocations),
-    db.select().from(entries).where(isNull(entries.deletedAt)),
+    // the chart covers one year, so earlier and later entries are not needed
+    db.select().from(entries).where(inYear(year)),
   ])
+  const [entriesOf, amountsOf] = [byBucket(entryRows), byBucket(allocRows)]
   return {
     year,
     buckets: bucketRows
-      .map(b => ({ b, history: entryRows.filter(e => e.bucketId === b.id) }))
+      .map(b => ({ b, history: entriesOf.get(b.id) ?? [] }))
       // an archived bucket only matters for years in which it was used
-      .filter(({ b, history }) => !b.archivedAt || history.some(e => e.occurredOn.startsWith(String(year))))
+      .filter(({ b, history }) => !b.archivedAt || history.length > 0)
       .map(({ b, history }) => ({
         id: b.id, name: b.name, kind: b.kind, period: b.period!,
-        months: yearHistory(b.period!, allocRows.filter(a => a.bucketId === b.id), history, year, today),
+        months: yearHistory(b.period!, amountsOf.get(b.id) ?? [], history, year, today),
       })),
   }
 })
