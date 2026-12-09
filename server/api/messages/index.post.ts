@@ -75,7 +75,8 @@ export default defineEventHandler(async (event): Promise<Result> => {
     }
 
     if (parsed.action === 'clarify') {
-      await db.update(messages).set({ status: 'clarify', reply: parsed.question }).where(ours)
+      const [won] = await db.update(messages).set({ status: 'clarify', reply: parsed.question }).where(ours).returning({ id: messages.id })
+      if (!won) throw createError({ statusCode: 409, statusMessage: 'Still working on that one. Try again shortly.' })
       return { status: 'clarify', reply: parsed.question, entryId: null }
     }
 
