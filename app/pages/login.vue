@@ -33,7 +33,7 @@ const signIn = () => run(() => authenticate())
 
 <template>
   <main class="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 p-6 text-center">
-    <SquirrelMascot :pose="token ? 'key' : 'ready'" :size="160" />
+    <img src="/logo.png" alt="" class="size-40">
     <h1 class="text-4xl">Squirrel</h1>
     <p class="text-muted">{{ token ? 'Your face or fingerprint is the key.' : 'Welcome back.' }}</p>
     <UButton v-if="token" size="xl" block icon="i-heroicons-key" :loading="busy" @click="createPasskey">

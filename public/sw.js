@@ -4,6 +4,7 @@ self.addEventListener('push', (event) => {
   try { data = event.data ? event.data.json() : {} } catch { /* show a generic alert */ }
   event.waitUntil(self.registration.showNotification(data.title || 'Squirrel', {
     body: data.body || '',
+    icon: '/icon-192.png',
     tag: data.tag,
     data: { url: data.url || '/' },
   }))

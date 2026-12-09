@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm'
+import { and, count, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '../../../db'
-import { buckets, subcategories } from '../../../db/schema'
+import { buckets, entries, subcategories } from '../../../db/schema'
 
 const Body = z.object({
   name: z.string().trim().min(1).max(60),
@@ -19,5 +19,7 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(subcategories.bucketId, bucketId), eq(subcategories.name, body.data.name)))
   if (taken) throw createError({ statusCode: 409, statusMessage: 'That subcategory already exists.' })
   const [row] = await db.insert(subcategories).values({ bucketId, ...body.data }).returning({ id: subcategories.id })
-  return { id: row!.id }
+  const [left] = await db.select({ n: count() }).from(entries)
+    .where(and(eq(entries.bucketId, bucketId), isNull(entries.subcategoryId), isNull(entries.deletedAt)))
+  return { id: row!.id, uncategorized: left!.n }
 })

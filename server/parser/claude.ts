@@ -7,7 +7,7 @@ export async function parseMessage(client: Anthropic, ctx: ParserContext, messag
   const { type, schema: jsonSchema } = zodOutputFormat(schema)
 
   const response = await client.beta.messages.create({
-    model: 'claude-opus-5-5',
+    model: 'claude-sonnet-5-5',
     max_tokens: 4000,
     // if the model declines, the API retries on a fallback model within the same call
     betas: ['server-side-fallback-2026-07-01'],
