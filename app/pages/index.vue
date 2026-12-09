@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Deliberately plain: the visual design is being done separately.
 const { clear } = useUserSession()
 
 const text = ref('')
@@ -52,23 +51,63 @@ async function signOut() {
 </script>
 
 <template>
-  <main class="mx-auto max-w-md p-6">
-    <h1 class="text-2xl font-semibold">Squirrel 🐿️</h1>
-    <form class="mt-6 flex gap-2" @submit.prevent="send">
-      <UInput v-model="text" class="flex-1" size="xl" :maxlength="500" placeholder="20$ cafe, dec 5" aria-label="New entry" autofocus />
-      <UButton type="submit" size="xl" :loading="busy">Add</UButton>
+  <main class="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-6">
+    <header class="flex items-center gap-3">
+      <SquirrelMascot pose="ready" :size="44" />
+      <h1 class="text-3xl">Squirrel</h1>
+    </header>
+
+    <form class="flex flex-col gap-3" @submit.prevent="send">
+      <label for="entry" class="text-sm font-extrabold uppercase tracking-wide text-muted">What did you stash?</label>
+      <div class="flex gap-2">
+        <UInput id="entry" v-model="text" class="flex-1" size="xl" :maxlength="500" placeholder="20$ cafe, dec 5" aria-label="New entry" autofocus />
+        <UButton type="submit" size="xl" :loading="busy" icon="i-heroicons-plus-circle">{{ busy ? 'Adding' : 'Add' }}</UButton>
+      </div>
     </form>
-    <div aria-live="polite" class="mt-4">
-      <p v-if="error" class="text-error">{{ error }}</p>
-      <template v-if="result">
-        <p class="whitespace-pre-line" :class="{ 'line-through': undone }">{{ result.reply }}</p>
-        <p v-if="undone" class="mt-2">Removed.</p>
-        <UButton v-else-if="result.entryId" class="mt-2" variant="outline" @click="undo">Undo</UButton>
-      </template>
+
+    <div aria-live="polite" class="flex flex-col gap-3">
+      <div v-if="error" class="sticker-card flex items-start gap-3 p-4" role="alert">
+        <SquirrelMascot pose="oops" :size="64" />
+        <div class="flex flex-col gap-1">
+          <p class="flex items-center gap-1 font-display text-lg text-tomato-800">
+            <UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Nothing was recorded.
+          </p>
+          <p class="text-sm text-muted">{{ error }}</p>
+        </div>
+      </div>
+
+      <div v-else-if="result && undone" class="sticker-card flex items-center gap-3 p-4">
+        <SquirrelMascot pose="tucked" :size="64" />
+        <p class="font-display text-lg">Undone. Out of the stash.</p>
+      </div>
+
+      <div v-else-if="result?.status === 'clarify'" class="sticker-card flex items-start gap-3 p-4">
+        <SquirrelMascot pose="asking" :size="64" />
+        <div class="flex flex-col gap-1">
+          <p class="flex items-center gap-1 text-sm font-extrabold uppercase tracking-wide text-lake-800">
+            <UIcon name="i-heroicons-information-circle" class="size-5" />One question
+          </p>
+          <p class="whitespace-pre-line font-display text-lg">{{ result.reply }}</p>
+        </div>
+      </div>
+
+      <div v-else-if="result" class="sticker-card flex flex-col gap-3 p-4">
+        <div class="flex items-start gap-3">
+          <SquirrelMascot pose="stashed" :size="64" />
+          <div class="flex flex-col gap-1">
+            <p class="flex items-center gap-1 text-sm font-extrabold uppercase tracking-wide text-leaf-800">
+              <UIcon name="i-heroicons-check-circle" class="size-5" />Stashed!
+            </p>
+            <p class="whitespace-pre-line">{{ result.reply }}</p>
+          </div>
+        </div>
+        <UButton v-if="result.entryId" variant="outline" icon="i-heroicons-arrow-uturn-left" class="self-start" @click="undo">Undo</UButton>
+      </div>
     </div>
-    <div class="mt-10 flex gap-4">
-      <UButton class="hidden md:inline-flex" variant="ghost" to="/entries">Entries</UButton>
-      <UButton variant="ghost" @click="signOut">Sign out</UButton>
-    </div>
+
+    <footer class="mt-auto flex items-center justify-between pt-6">
+      <UButton variant="ghost" color="neutral" icon="i-heroicons-arrow-right-start-on-rectangle" @click="signOut">Sign out</UButton>
+      <UButton class="hidden md:inline-flex" variant="ghost" color="neutral" to="/entries">Entries</UButton>
+    </footer>
   </main>
 </template>

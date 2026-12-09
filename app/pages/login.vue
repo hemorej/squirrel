@@ -32,14 +32,18 @@ const signIn = () => run(() => authenticate())
 </script>
 
 <template>
-  <main class="mx-auto max-w-md p-6 text-center">
-    <h1 class="text-2xl font-semibold">Squirrel 🐿️</h1>
-    <UButton v-if="token" class="mt-6" size="xl" block :loading="busy" @click="createPasskey">
+  <main class="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 p-6 text-center">
+    <SquirrelMascot :pose="token ? 'key' : 'ready'" :size="160" />
+    <h1 class="text-4xl">Squirrel</h1>
+    <p class="text-muted">{{ token ? 'Your face or fingerprint is the key.' : 'Welcome back.' }}</p>
+    <UButton v-if="token" size="xl" block icon="i-heroicons-key" :loading="busy" @click="createPasskey">
       Create passkey
     </UButton>
-    <UButton v-else class="mt-6" size="xl" block :loading="busy" @click="signIn">
+    <UButton v-else size="xl" block icon="i-heroicons-key" :loading="busy" @click="signIn">
       Sign in with passkey
     </UButton>
-    <p v-if="error" class="mt-4 text-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="flex items-center justify-center gap-1 font-bold text-tomato-800" role="alert">
+      <UIcon name="i-heroicons-exclamation-triangle" class="size-5" />{{ error }}
+    </p>
   </main>
 </template>

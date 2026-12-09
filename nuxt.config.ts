@@ -28,8 +28,15 @@ export default defineNuxtConfig({
             meta: [
                 { name: 'apple-mobile-web-app-capable', content: 'yes' },
                 { name: 'apple-mobile-web-app-title', content: 'Squirrel' },
+                { name: 'theme-color', content: '#E8F2DF' },
             ],
-            link: [{ rel: 'manifest', href: '/site.webmanifest' }],
+            link: [
+                { rel: 'manifest', href: '/site.webmanifest' },
+                { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+                { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+                { rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/fredoka-var.woff2', crossorigin: 'anonymous' },
+                { rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/nunito-var.woff2', crossorigin: 'anonymous' },
+            ],
         },
     },
 
