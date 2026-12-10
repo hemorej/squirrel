@@ -17,7 +17,7 @@ async function signOut() {
   <div class="flex min-h-dvh">
     <aside class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-2 border-r-2 border-pine bg-white p-4 md:flex">
       <NuxtLink to="/overview" class="mb-4 flex items-center gap-2 px-2 py-2">
-        <img src="/logo.png" alt="" class="size-10">
+        <img src="/acorn.png" alt="" class="size-8">
         <span class="font-display text-2xl">Squirrel</span>
       </NuxtLink>
       <nav aria-label="Main" class="flex flex-col gap-2">
