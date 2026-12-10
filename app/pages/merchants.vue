@@ -19,7 +19,7 @@ async function forget(r: NonNullable<typeof rules.value>[number]) {
     <label class="mt-6 block max-w-md font-extrabold">Search <input v-model="search" type="search" placeholder="Merchant" class="field block w-full"></label>
 
     <div v-if="!rules?.length" class="sticker-card mt-6 flex items-center gap-4 p-6">
-      <img src="/logo.png" alt="" class="size-24 shrink-0">
+      <img src="/mascot.png" alt="" class="size-24 shrink-0">
       <div><h2 class="text-2xl">Nothing remembered yet</h2><p class="text-moss">When you change an entry's bucket on the Entries page, leave "Remember for this merchant" ticked. Later entries from that merchant go to the same bucket.</p></div>
     </div>
     <div v-else class="sticker-card mt-6 overflow-x-auto">
