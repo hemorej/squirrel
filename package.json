@@ -9,7 +9,8 @@
     "scripts": {
         "build": "nuxt build",
         "typecheck": "nuxt typecheck",
-        "dev": "nuxt dev",
+		  "dev": "brew services start postgresql@18; nuxt dev",
+        "stop": "brew services stop postgresql@18",
         "postinstall": "nuxt prepare",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",
