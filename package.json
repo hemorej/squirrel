@@ -9,7 +9,7 @@
     "scripts": {
         "build": "nuxt build",
         "typecheck": "nuxt typecheck",
-		  "dev": "brew services start postgresql@18; nuxt dev",
+        "dev": "brew services start postgresql@18; nuxt dev",
         "stop": "brew services stop postgresql@18",
         "postinstall": "nuxt prepare",
         "db:generate": "drizzle-kit generate",
@@ -23,6 +23,7 @@
     "devDependencies": {
         "@anthropic-ai/sdk": "^1.17.0",
         "@iconify-json/heroicons": "^1.2.3",
+        "@iconify-json/lucide": "^1.2.165",
         "@nuxt/ui": "^4.13.1",
         "@simplewebauthn/browser": "^13.0.0",
         "@simplewebauthn/server": "^13.3.2",
