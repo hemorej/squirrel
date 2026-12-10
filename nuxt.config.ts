@@ -35,9 +35,9 @@ export default defineNuxtConfig({
                 { name: 'theme-color', content: '#E8F2DF' },
             ],
             link: [
-                { rel: 'manifest', href: '/site.webmanifest' },
-                { rel: 'icon', type: 'image/png', href: '/favicon.png' },
-                { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+                { rel: 'manifest', href: '/site.webmanifest?v=2' },
+                { rel: 'icon', type: 'image/png', href: '/favicon.png?v=2' },
+                { rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=2' },
                 { rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/fredoka-var.woff2', crossorigin: 'anonymous' },
                 { rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/nunito-var.woff2', crossorigin: 'anonymous' },
             ],
