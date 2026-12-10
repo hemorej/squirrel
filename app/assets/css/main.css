@@ -175,6 +175,11 @@ h1, h2, h3, .font-display {
   --color-chart-photography: #B8620A;
 }
 
+/* The logging page is for phones and the installed app. Hidden in CSS so desktop never paints it before redirecting. */
+@media (min-width: 768px) and (not (display-mode: standalone)) {
+  .phone-only { visibility: hidden; }
+}
+
 /* Money columns line up */
 .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 td, th { padding: 0.625rem 0.75rem; }

@@ -84,8 +84,15 @@ function pickQuip() {
 onMounted(pickQuip)
 
 // Desktop is for browsing and editing; logging lives on the phone.
+// The .phone-only class hides this page on desktop until the redirect happens, so keep their media queries in step.
 onMounted(() => {
-  if (matchMedia('(min-width: 768px)').matches && !matchMedia('(display-mode: standalone)').matches) navigateTo('/overview', { replace: true })
+  const wide = matchMedia('(min-width: 768px)')
+  const redirect = () => {
+    if (wide.matches && !matchMedia('(display-mode: standalone)').matches) navigateTo('/overview', { replace: true })
+  }
+  redirect()
+  wide.addEventListener('change', redirect)
+  onBeforeUnmount(() => wide.removeEventListener('change', redirect))
 })
 
 // Keep the composer above the on-screen keyboard.
@@ -126,7 +133,7 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-40 pt-[max(1.5rem,env(safe-area-inset-top))]">
+  <main class="phone-only mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-44 pt-[max(1.5rem,env(safe-area-inset-top))]">
     <header class="flex items-center justify-between">
       <div class="flex items-center gap-2"><img src="/logo.png" alt="" class="size-11"><h1 class="text-3xl">Squirrel</h1></div>
       <button type="button" class="min-h-11 font-extrabold underline" @click="signOut">Sign out</button>
@@ -188,21 +195,16 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
         <p class="pb-4 font-display text-xl text-moss">{{ quip }}</p>
       </div>
 
-      <div v-if="push.state.value === 'on'" class="flex flex-wrap items-center gap-2">
-        <p class="flex items-center gap-1 text-sm font-extrabold uppercase tracking-wide text-leaf-text"><UIcon name="i-heroicons-bell" class="size-5" />Alerts are on</p>
-        <UButton variant="ghost" size="sm" color="neutral" @click="push.test()">Send a test</UButton>
-        <UButton variant="ghost" size="sm" color="neutral" @click="push.disable()">Turn off</UButton>
-      </div>
-      <p v-else-if="push.state.value === 'needs-install'" class="text-sm text-moss">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
+      <p v-if="push.state.value === 'needs-install'" class="text-sm text-moss">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
       <p v-else-if="push.state.value === 'denied'" class="text-sm text-moss">Alerts are blocked. Allow notifications for Squirrel in your device settings.</p>
       <p v-if="push.message.value" class="text-sm text-moss">{{ push.message.value }}</p>
     </div>
 
     <!-- Composer pinned to the bottom, above the keyboard -->
-    <form class="fixed inset-x-0 z-10 mx-auto flex max-w-md items-end gap-3 bg-sage px-5 pt-3" :style="{ bottom: `${keyboard}px`, paddingBottom: keyboard ? '0.75rem' : 'max(0.75rem, env(safe-area-inset-bottom))' }" @submit.prevent="send">
+    <form class="fixed inset-x-0 z-10 mx-auto flex max-w-md items-end gap-3 bg-sage px-5 pt-3" :style="{ bottom: `${keyboard}px`, paddingBottom: keyboard ? '0.75rem' : 'max(5rem, calc(env(safe-area-inset-bottom) + 2rem))' }" @submit.prevent="send">
       <label for="entry" class="sr-only">New entry</label>
       <textarea
-        id="entry" v-model="text" rows="2" maxlength="500" :disabled="busy" placeholder="20$ cafe augusta dec 5" autofocus
+        id="entry" v-model="text" rows="2" maxlength="500" :disabled="busy" placeholder="20$ moineau cafe, dec 5" autofocus
         class="field max-h-28 min-h-16 flex-1 resize-none text-[17px] leading-6"
       />
       <UButton type="submit" size="xl" :loading="busy" :disabled="busy || !text.trim()" class="h-16 w-24 justify-center">{{ busy ? 'Adding' : 'Add' }}</UButton>
