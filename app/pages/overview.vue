@@ -2,9 +2,13 @@
 import { elapsedPercent } from '#shared/utils/alerts'
 definePageMeta({ layout: 'desktop' })
 
-const { data } = await useFetch('/api/buckets')
+const { data, refresh: refreshBuckets } = await useFetch('/api/buckets')
 const year = computed(() => Number(data.value?.today.slice(0, 4)))
-const { data: ent } = await useFetch('/api/entries', { query: { year: new Date().getFullYear() } })
+const { data: ent, refresh: refreshEntries } = await useFetch('/api/entries', { query: { year: new Date().getFullYear() } })
+
+// Log an entry from a line of text, as on the phone. The figures below catch up when one is recorded, removed or moves to a new bucket.
+const c = useEntryComposer()
+watch(() => c.recorded, () => Promise.all([refreshBuckets(), refreshEntries()]))
 
 const today = computed(() => data.value?.today ?? '')
 // The built-in Other bucket always comes after the custom ones.
@@ -38,6 +42,16 @@ const attention = computed(() => {
   <div>
     <h1 class="text-4xl">Overview</h1>
     <p class="text-moss">Where every bucket stands as of {{ shortDate(today) }}, {{ year }}</p>
+
+    <form class="sticker-card mt-6 flex items-end gap-3 p-4" @submit.prevent="c.send()">
+      <label for="entry" class="sr-only">New entry</label>
+      <textarea
+        id="entry" v-model="c.text" rows="1" maxlength="500" :disabled="c.busy" placeholder="Log something: 20$ moineau cafe, dec 5"
+        class="field min-h-12 flex-1 resize-none text-[17px] leading-6" @keydown.enter.exact.prevent="c.send()"
+      />
+      <UButton type="submit" size="xl" :loading="c.busy" :disabled="c.busy || !c.text.trim()" class="h-12 w-24 justify-center">{{ c.busy ? 'Adding' : 'Add' }}</UButton>
+    </form>
+    <div v-if="c.busy || c.error || c.result" class="mt-4 max-w-xl" aria-live="polite"><EntryResult :c="c" /></div>
 
     <div class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">
       <span class="font-bold">The year so far</span>
