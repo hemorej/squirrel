@@ -78,7 +78,7 @@ export async function entryReport(entryId: number) {
     + ` · ${entry.occurredOn}${entry.merchant ? ` · ${entry.merchant}` : ''}`
   const base = {
     type: entry.type, amountCents: entry.amountCents, merchant: entry.merchant, occurredOn: entry.occurredOn,
-    bucket: bucket.name, subcategory: sub, kind: bucket.kind, period: bucket.period, isFallback: bucket.isFallback,
+    bucketId: bucket.id, subcategoryId: entry.subcategoryId, bucket: bucket.name, subcategory: sub, kind: bucket.kind, period: bucket.period, isFallback: bucket.isFallback,
     spend: null as null | ReturnType<typeof spendStatus>, savings: null as null | ReturnType<typeof savingsStatus>,
   }
   if (bucket.isFallback) return { reply: what, summary: base }

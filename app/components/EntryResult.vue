@@ -4,7 +4,8 @@ import { NO_BUDGET, savingsState, spendState } from '#shared/utils/status'
 import type { EntryComposer } from '~/composables/useEntryComposer'
 
 // What came back after sending a line of text: the busy, error, question, undo and "Stashed!" states.
-const props = defineProps<{ c: EntryComposer }>()
+// `links` turns the bucket and subcategory into links to the Buckets page, which only the desktop layout has.
+const props = defineProps<{ c: EntryComposer, links?: boolean }>()
 const c = props.c
 
 const sm = computed(() => c.result?.summary)
@@ -75,7 +76,10 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
             </div>
             <template v-if="sm">
               <p><span class="num text-4xl">{{ signedAmount(sm.type, sm.amountCents) }}</span> <span v-if="sm.merchant" class="ml-1 text-xl font-extrabold">{{ sm.merchant }}</span></p>
-              <p class="text-moss">{{ shortDate(sm.occurredOn) }} · {{ sm.bucket }}<template v-if="sm.subcategory"> › {{ sm.subcategory }}</template> · {{ typeLabel[sm.type]?.label }}</p>
+              <p class="text-moss">{{ shortDate(sm.occurredOn) }} ·
+                <NuxtLink v-if="links" :to="`/buckets#bucket-${sm.bucketId}`" class="font-extrabold underline">{{ sm.bucket }}</NuxtLink><template v-else>{{ sm.bucket }}</template>
+                <template v-if="sm.subcategory"> › <NuxtLink v-if="links" :to="`/buckets#subcategory-${sm.subcategoryId}`" class="font-extrabold underline">{{ sm.subcategory }}</NuxtLink><template v-else>{{ sm.subcategory }}</template></template>
+                · {{ typeLabel[sm.type]?.label }}</p>
               <div v-if="state && !sm.isFallback && !sm.noBudget" class="border-t-2 border-sage-deep pt-3">
                 <div class="flex items-baseline justify-between"><p class="font-display text-xl">{{ sm.bucket }}</p><p class="text-sm text-moss">{{ sm.kind === 'savings' ? 'Yearly · savings' : `${sm.period === 'monthly' ? 'Monthly' : 'Yearly'} · spend` }}</p></div>
                 <p class="mt-1 font-extrabold">{{ usedLine }}</p>

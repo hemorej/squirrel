@@ -47,11 +47,11 @@ const attention = computed(() => {
       <label for="entry" class="sr-only">New entry</label>
       <textarea
         id="entry" v-model="c.text" rows="1" maxlength="500" :disabled="c.busy" placeholder="Log something: 20$ moineau cafe, dec 5"
-        class="field min-h-12 flex-1 resize-none text-[17px] leading-6" @keydown.enter.exact.prevent="c.send()"
+        class="field min-h-12 flex-1 resize-none py-2.5 text-[17px] leading-6" @keydown.enter.exact.prevent="c.send()"
       />
       <UButton type="submit" size="xl" :loading="c.busy" :disabled="c.busy || !c.text.trim()" class="h-12 w-24 justify-center">{{ c.busy ? 'Adding' : 'Add' }}</UButton>
     </form>
-    <div v-if="c.busy || c.error || c.result" class="mt-4 max-w-xl" aria-live="polite"><EntryResult :c="c" /></div>
+    <div v-if="c.busy || c.error || c.result" class="mt-4 max-w-xl" aria-live="polite"><EntryResult :c="c" links /></div>
 
     <div class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">
       <span class="font-bold">The year so far</span>
