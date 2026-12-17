@@ -25,6 +25,7 @@ export function outputSchema(ctx: ParserContext) {
     merchant: z.string().nullable(),
     note: z.string().nullable(),
     explicit_bucket: z.boolean(),
+    suggested_category: z.string().nullable(),
     question: z.string().nullable(),
   })
 }
@@ -38,6 +39,7 @@ Rules:
 - type is expense unless the message indicates a refund, or money put into or taken out of savings (contribution, withdrawal).
 - Spend buckets take expense and refund. Savings buckets take contribution and withdrawal.
 - Choose the bucket from the list. If none fits, use the fallback bucket.
+- When you use the fallback bucket because nothing fits, set suggested_category to a short name (one or two words, singular, capitalised) for the kind of spending, such as "Cinema". Otherwise suggested_category is null, also when the message is too vague to name a kind of spending.
 - Choose a subcategory only from that bucket's list, and only when it is clear. Otherwise null.
 - merchant is the shop or payee, or null. If it is one of the known merchants, spell it as listed.
 - note is any extra detail, such as items or a reason, or null.
@@ -79,6 +81,8 @@ export type Parsed =
     occurredOn: string
     merchant: string | null
     note: string | null
+    /** Set when the entry fell to the fallback bucket and the model named a category the user could create instead. */
+    suggestedCategory: string | null
   }
 
 export class InvalidParse extends Error {}
@@ -109,5 +113,10 @@ export function resolve(ctx: ParserContext, out: ParserOutput): Parsed {
   const wanted = ruled ? ruled.subcategory : out.subcategory
   const subcategory = bucket.subcategories.find(s => s.name === wanted)?.name ?? null
 
-  return { action: 'entry', type, amountCents: amount, bucket: bucket.name, subcategory, occurredOn: date, merchant, note: out.note?.trim() || null }
+  // Ask only when nothing fit: not when the user named a bucket, or a remembered merchant already chose this one.
+  const named = out.suggested_category?.trim().slice(0, 60) || null
+  const taken = named !== null && ctx.buckets.some(b => b.name.toLowerCase() === named.toLowerCase())
+  const suggestedCategory = bucket.isFallback && !ruled && !out.explicit_bucket && !taken ? named : null
+
+  return { action: 'entry', type, amountCents: amount, bucket: bucket.name, subcategory, occurredOn: date, merchant, note: out.note?.trim() || null, suggestedCategory }
 }

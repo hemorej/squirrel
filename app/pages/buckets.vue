@@ -133,7 +133,7 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
     <p class="mt-2 min-h-6 font-bold" aria-live="polite">{{ message }}</p>
     <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load buckets.</p>
 
-    <section v-for="b in active" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8">
+    <section v-for="b in active" :id="`bucket-${b.id}`" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8">
       <h2 class="text-2xl">{{ b.name }}</h2>
       <p v-if="b.description" class="mt-1 text-moss">{{ b.description }}</p>
 
@@ -178,7 +178,7 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
         <h3 class="font-display text-lg">Subcategories <span class="font-sans text-sm text-moss">(labels only, no budgets)</span></h3>
         <p v-if="!b.subcategories.length" class="mt-2 text-sm text-moss">No subcategories yet.</p>
         <ul class="mt-2 divide-y-2 divide-sage-deep">
-          <li v-for="s in b.subcategories" :key="s.id" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5" :class="{ 'opacity-50': s.archived }">
+          <li v-for="s in b.subcategories" :id="`subcategory-${s.id}`" :key="s.id" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5" :class="{ 'opacity-50': s.archived }">
             <div class="min-w-0">
               <span class="font-extrabold">{{ s.name }}</span><span v-if="s.archived" class="text-sm text-moss"> (archived)</span>
               <span v-if="s.description" class="block text-sm text-moss">{{ s.description }}</span>
