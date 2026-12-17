@@ -25,11 +25,12 @@ export default defineEventHandler(async (event) => {
   const proposal = message.proposal
   if (message.status !== 'proposal' || !proposal) throw createError({ statusCode: 409, statusMessage: 'Nothing is waiting for an answer.' })
 
-  const { entryId, bucketId, created } = await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     // only one answer may record it
     const [won] = await tx.update(messages).set({ status: 'recorded' })
       .where(and(eq(messages.id, message.id), eq(messages.status, 'proposal'))).returning({ id: messages.id })
-    if (!won) throw createError({ statusCode: 409, statusMessage: 'That was already answered.' })
+    // lost the race: a concurrent request answered it first
+    if (!won) return null
 
     let bucketId: number
     let created = false
@@ -54,6 +55,13 @@ export default defineEventHandler(async (event) => {
     }).returning({ id: entries.id })
     return { entryId: row!.id, bucketId, created }
   })
+  if (!outcome) {
+    // the status and the entry commit together, so a recorded message already has its entry
+    const [now] = await db.select().from(messages).where(eq(messages.id, message.id))
+    if (now?.status === 'recorded') return await recordedReply(now)
+    throw createError({ statusCode: 409, statusMessage: 'That was already answered.' })
+  }
+  const { entryId, bucketId, created } = outcome
 
   getLogger('messages').info('messages.resolved', { requestId: event.context.requestId, messageId: message.id, entryId, choice, created })
   const report = await safeReport(entryId)
