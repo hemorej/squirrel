@@ -7,7 +7,10 @@ const push = usePush()
 const text = ref('')
 const busy = ref(false)
 const error = ref('')
-const result = ref<{ status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: any } | null>(null)
+const result = ref<{ status: 'recorded' | 'clarify' | 'propose', reply: string, entryId: number | null, summary?: any, clientId?: string, category?: string } | null>(null)
+// the answer to "create this category?"
+const categoryName = ref('')
+const answerError = ref('')
 let sentText = ''
 const undone = ref(false)
 
@@ -28,9 +31,29 @@ async function send() {
     attempt = null
     // keep the text after a question, so it can be completed and sent again
     if (result.value?.status === 'recorded') { text.value = ''; pickQuip() }
+    if (result.value?.status === 'propose') { categoryName.value = result.value.category ?? ''; answerError.value = '' }
   }
   catch (e: any) {
     error.value = e?.data?.statusMessage || 'No connection. Nothing may have been recorded; send it again.'
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+async function answer(choice: 'create' | 'other') {
+  const proposal = result.value
+  if (!proposal?.clientId || busy.value) return
+  busy.value = true
+  answerError.value = ''
+  try {
+    result.value = await $fetch(`/api/messages/${proposal.clientId}/resolve`, { method: 'POST', body: { choice, name: categoryName.value.trim() || undefined } })
+    text.value = ''
+    pickQuip()
+  }
+  catch (e: any) {
+    result.value = proposal
+    answerError.value = e?.data?.statusMessage || 'No connection. Nothing may have been recorded; try again.'
   }
   finally {
     busy.value = false
@@ -157,6 +180,17 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
         </div>
       </div>
 
+      <section v-else-if="result?.status === 'propose'" class="sticker-card flex flex-col gap-3 p-4">
+        <div class="flex items-start gap-3">
+          <img src="/mascot.png" alt="" class="size-20 shrink-0">
+          <p class="flex items-start gap-2 font-display text-xl text-lake-text"><UIcon name="i-heroicons-question-mark-circle" class="mt-1 size-5 shrink-0" />{{ result.reply }}</p>
+        </div>
+        <label class="flex flex-col gap-1 font-extrabold">Category name<input v-model="categoryName" name="category" maxlength="60" class="field text-[17px]"></label>
+        <p v-if="answerError" class="text-sm text-tomato-text" role="alert">{{ answerError }}</p>
+        <UButton size="xl" class="min-h-15 justify-center" :disabled="!categoryName.trim()" @click="answer('create')">Create {{ categoryName.trim() || 'category' }}</UButton>
+        <UButton size="xl" variant="outline" class="min-h-15 justify-center" @click="answer('other')">Send to Other</UButton>
+      </section>
+
       <div v-else-if="result && undone" class="sticker-card flex items-center gap-3 p-4">
         <img src="/mascot.png" alt="" class="size-20 shrink-0">
         <p class="flex items-start gap-2 font-display text-xl"><UIcon name="i-heroicons-arrow-uturn-left" class="mt-1 size-5 shrink-0" />Removed. Your text is back in the box.</p>
@@ -176,13 +210,13 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
           <template v-if="sm">
             <p><span class="num text-4xl">{{ signedAmount(sm.type, sm.amountCents) }}</span> <span v-if="sm.merchant" class="ml-1 text-xl font-extrabold">{{ sm.merchant }}</span></p>
             <p class="text-moss">{{ shortDate(sm.occurredOn) }} · {{ sm.bucket }}<template v-if="sm.subcategory"> › {{ sm.subcategory }}</template> · {{ typeLabel[sm.type]?.label }}</p>
-            <div v-if="state && !sm.isFallback" class="border-t-2 border-sage-deep pt-3">
+            <div v-if="state && !sm.isFallback && !sm.noBudget" class="border-t-2 border-sage-deep pt-3">
               <div class="flex items-baseline justify-between"><p class="font-display text-xl">{{ sm.bucket }}</p><p class="text-sm text-moss">{{ sm.kind === 'savings' ? 'Yearly · savings' : `${sm.period === 'monthly' ? 'Monthly' : 'Yearly'} · spend` }}</p></div>
               <p class="mt-1 font-extrabold">{{ usedLine }}</p>
               <BucketBar class="mt-2" :percent="barPercent" :overspent="state.overspent" :tone="state.tone" :pace="elapsed" :label="label" />
               <div class="mt-3 flex flex-wrap items-center gap-3"><StatusChip :status="state" /><span class="text-moss">{{ summaryLine }}</span></div>
             </div>
-            <div v-else-if="sm.isFallback" class="border-t-2 border-sage-deep pt-3"><StatusChip :status="NO_BUDGET" /></div>
+            <div v-else-if="sm.isFallback || sm.noBudget" class="border-t-2 border-sage-deep pt-3"><StatusChip :status="NO_BUDGET" /></div>
           </template>
           <p v-else class="whitespace-pre-line">{{ result.reply }}</p>
           <UButton v-if="result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" @click="undo">Undo</UButton>

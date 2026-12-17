@@ -12,7 +12,7 @@ const ctx: ParserContext = {
 }
 const out = (over: Partial<ParserOutput> = {}): ParserOutput => ({
   action: 'entry', type: 'expense', amount_cents: 2000, bucket: 'Photography', subcategory: 'Lab', occurred_on: '2026-12-05',
-  merchant: 'Café ABC', note: null, explicit_bucket: false, question: null, ...over,
+  merchant: 'Café ABC', note: null, explicit_bucket: false, suggested_category: null, question: null, ...over,
 })
 
 test('merchant names ignore case, accents and punctuation', () => {
@@ -40,4 +40,20 @@ test('rejects bad amounts, dates and type/bucket mismatches', () => {
     { type: 'contribution' as const, merchant: null }, { bucket: 'Savings', merchant: null }]) {
     assert.throws(() => resolve(ctx, out(bad)), InvalidParse, JSON.stringify(bad))
   }
+})
+
+test('a suggested category is kept only when the entry fell to Other with nothing to explain it', () => {
+  const fell = { merchant: 'Cinéma Beaubien', bucket: 'Other', subcategory: null, suggested_category: ' Cinema ' }
+  const kept = resolve(ctx, out(fell))
+  assert.equal(kept.action === 'entry' && kept.suggestedCategory, 'Cinema')
+  const none = (over: Partial<ParserOutput>) => {
+    const r = resolve(ctx, out({ ...fell, ...over }))
+    return r.action === 'entry' && r.suggestedCategory
+  }
+  assert.equal(none({ bucket: 'Photography' }), null)
+  assert.equal(none({ explicit_bucket: true }), null)
+  assert.equal(none({ suggested_category: 'cycling' }), null)
+  assert.equal(none({ suggested_category: '  ' }), null)
+  // a remembered merchant already chose Other for this one
+  assert.equal(none({ merchant: 'Café ABC' }), null)
 })

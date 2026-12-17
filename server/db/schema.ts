@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   bigint, boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, text,
-  timestamp, unique, uniqueIndex, uuid,
+  jsonb, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core'
 
 const id = () => bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity()
@@ -58,18 +58,29 @@ export const allocations = pgTable('allocations', {
   check('allocations_amount', sql`${t.amountCents} >= 0`),
 ])
 
+/** An entry the parser read but did not record yet: it fits no bucket, and the owner is asked whether to create one. */
+export interface Proposal {
+  type: 'expense' | 'refund'
+  amountCents: number
+  occurredOn: string
+  merchant: string | null
+  note: string | null
+  category: string
+}
+
 export const messages = pgTable('messages', {
   id: id(),
   clientId: uuid().notNull().unique(),
   body: text().notNull(),
-  status: text({ enum: ['pending', 'recorded', 'clarify', 'failed'] }).notNull(),
+  status: text({ enum: ['pending', 'recorded', 'clarify', 'proposal', 'failed'] }).notNull(),
   reply: text(),
+  proposal: jsonb().$type<Proposal>(),
   createdAt: createdAt(),
   // when the current attempt took the message, and which attempt that is; a stale attempt cannot record it
   claimedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   attempt: integer().notNull().default(1),
 }, t => [
-  check('messages_status', sql`${t.status} in ('pending','recorded','clarify','failed')`),
+  check('messages_status', sql`${t.status} in ('pending','recorded','clarify','proposal','failed')`),
 ])
 
 export const entries = pgTable('entries', {

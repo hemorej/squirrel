@@ -13,7 +13,9 @@ const allowCall = createRateLimiter(100, 24 * 60 * 60_000)
 // an attempt older than this is presumed dead and may be taken over; well above the Claude call's worst case
 const STALE_MS = 2 * 60_000
 
-type Result = { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof entryReport>>['summary'] | null }
+type Result =
+  | { status: 'recorded' | 'clarify', reply: string, entryId: number | null, summary?: Awaited<ReturnType<typeof entryReport>>['summary'] | null }
+  | { status: 'propose', reply: string, entryId: null, clientId: string, category: string }
 
 export default defineEventHandler(async (event): Promise<Result> => {
   const body = Body.safeParse(await readBody(event))
@@ -40,11 +42,10 @@ export default defineEventHandler(async (event): Promise<Result> => {
       throw createError({ statusCode: 409, statusMessage: 'Still working on that one. Try again shortly.' })
     }
     if (done.status === 'clarify') return { status: 'clarify', reply: done.reply ?? '', entryId: null }
-    const [entry] = await db.select().from(entries).where(eq(entries.messageId, done.id))
-    const live = entry && !entry.deletedAt ? entry.id : null
-    // the reply may be missing if the first attempt failed right after recording
-    const report = live && !done.reply ? await safeReport(live) : null
-    return { status: 'recorded', reply: done.reply ?? report?.reply ?? 'Recorded.', entryId: live, summary: report?.summary ?? null }
+    if (done.status === 'proposal' && done.proposal) {
+      return { status: 'propose', reply: done.reply ?? proposalQuestion(done.proposal.category), entryId: null, clientId, category: done.proposal.category }
+    }
+    return await recordedReply(done)
   }
 
   const { id: messageId, attempt } = message
@@ -81,6 +82,17 @@ export default defineEventHandler(async (event): Promise<Result> => {
     }
 
     const entry = parsed
+    if (entry.suggestedCategory) {
+      // nothing fits: hold the entry until the owner says whether to create the category
+      const reply = proposalQuestion(entry.suggestedCategory)
+      const proposal = {
+        type: entry.type as 'expense' | 'refund', amountCents: entry.amountCents, occurredOn: entry.occurredOn,
+        merchant: entry.merchant, note: entry.note, category: entry.suggestedCategory,
+      }
+      const [won] = await db.update(messages).set({ status: 'proposal', reply, proposal }).where(ours).returning({ id: messages.id })
+      if (!won) throw createError({ statusCode: 409, statusMessage: 'Still working on that one. Try again shortly.' })
+      return { status: 'propose', reply, entryId: null, clientId, category: entry.suggestedCategory }
+    }
     const bucket = bucketRows.find(b => b.name === entry.bucket)!
     bucketId = bucket.id
     entryId = await db.transaction(async (tx) => {
@@ -112,13 +124,3 @@ export default defineEventHandler(async (event): Promise<Result> => {
   event.waitUntil(alertsAfterEntry(bucketId))
   return { status: 'recorded', reply: report?.reply ?? 'Recorded.', entryId, summary: report?.summary ?? null }
 })
-
-async function safeReport(entryId: number) {
-  try {
-    return await entryReport(entryId)
-  }
-  catch (err) {
-    getLogger('messages').error('messages.report_failed', { entryId, reason: String((err as Error)?.message ?? err).slice(0, 300) })
-    return null
-  }
-}
