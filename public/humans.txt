@@ -1,0 +1,9 @@
+/* TEAM */
+Project: Squirrel
+Site: https://squirrel.jerome-arfouche.ca
+Location: Montreal, Canada
+
+/* SITE */
+Standards: HTML5, CSS3
+Components: Nuxt, Vue
+Software: Git, pnpm
