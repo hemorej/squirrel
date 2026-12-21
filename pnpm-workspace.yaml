@@ -6,13 +6,15 @@ allowBuilds:
 # Refuse package versions published in the last 3 days (same as Sprocket).
 minimumReleaseAge: 4320
 # Remove these once the releases are older than minimumReleaseAge.
+minimumReleaseAgeExclude:
+  - 'seroval@1.8.10' # GHSA-973r-whhp-p5hg; provenance-attested (GitHub Actions); remove after 2026-12-24
 
 overrides:
   # GHSA-x3pc-7mcg-p4r2: fixed in 11.0.14. Remove once parents resolve >=11.0.14 on their own.
   minimatch: '11.0.14'
   # GHSA-9wvx-gmp5-6r74 / GHSA-w2h4-3wg9-55gj: nuxt pins srvx@1.0.8 exactly. Remove once nuxt pulls in >=1.0.9.
   srvx: '^1.0.9'
-  seroval: '~1.8.9'
+  seroval: '~1.8.10'
   node-forge: '1.4.5'
   '@nuxt/schema': '^4.6.4'
   '@nuxt/devtools': '-'
