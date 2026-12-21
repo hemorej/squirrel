@@ -24,12 +24,19 @@ export function weekNet(entries: EntryAmount[], from: string, to: string): numbe
 export type WeekBucket = { id: number, name: string, kind: string, line: string }
 export type WeekEntry = EntryAmount & { bucketId: number }
 
+/** What the week added to one bucket in words; a negative net means refunds or withdrawals outweighed the rest. */
+export function weekPhrase(kind: string, net: number | null): string {
+  if (net === null) return 'nothing new'
+  const savings = kind === 'savings'
+  if (net < 0) return `${savings ? 'withdrew' : 'refunded'} ${formatCents(-net)} this week`
+  return `${savings ? 'saved' : 'spent'} ${formatCents(net)} this week`
+}
+
 /** The notification body: one line per bucket with its standing and what the week added. */
 export function weekSummaryBody(buckets: WeekBucket[], recent: WeekEntry[], from: string, to: string): string {
   const lines = buckets.map((bucket) => {
     const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, to)
-    const week = net === null ? 'nothing new' : `${bucket.kind === 'savings' ? 'saved' : 'spent'} ${formatCents(net)} this week`
-    return `${bucket.name}: ${bucket.line} · ${week}`
+    return `${bucket.name}: ${bucket.line} · ${weekPhrase(bucket.kind, net)}`
   })
   // entries in the fallback or an archived bucket have no line here, but they still count as something new
   const head = recent.length ? '' : 'Nothing new this week.\n'
