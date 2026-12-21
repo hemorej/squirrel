@@ -41,3 +41,8 @@ test('a week of only refunds or withdrawals is not shown as a negative spend', (
   assert.equal(weekPhrase('spend', -3000), 'refunded $30.00 this week')
   assert.equal(weekPhrase('savings', -5000), 'withdrew $50.00 this week')
 })
+
+test('activity outside the listed buckets is not reported as an empty week', () => {
+  const body = weekSummaryBody([b(1, 'Food')], [ea(99, 'expense', 4000)], '2026-12-14', '2026-12-20')
+  assert.equal(body, "This week's activity was outside these buckets.\nFood: $10.00 of $100.00 used · nothing new")
+})

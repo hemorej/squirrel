@@ -38,7 +38,10 @@ export function weekSummaryBody(buckets: WeekBucket[], recent: WeekEntry[], from
     const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, to)
     return `${bucket.name}: ${bucket.line} · ${weekPhrase(bucket.kind, net)}`
   })
-  // entries in the fallback or an archived bucket have no line here, but they still count as something new
-  const head = recent.length ? '' : 'Nothing new this week.\n'
+  const listed = new Set(buckets.map(bucket => bucket.id))
+  // entries in the fallback or an archived bucket have no line here, so say so rather than call the week empty
+  const head = recent.some(e => listed.has(e.bucketId)) ? ''
+    : recent.length ? 'This week\'s activity was outside these buckets.\n'
+      : 'Nothing new this week.\n'
   return head + lines.join('\n')
 }
