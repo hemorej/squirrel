@@ -96,16 +96,15 @@ export async function weeklySummary(): Promise<PushMessage> {
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
   const lines: string[] = []
-  let anyNew = false
   for (const bucket of rows) {
     const st = await standing(bucket, today)
     const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, today)
-    if (net !== null) anyNew = true
     const week = net === null ? 'nothing new' : `${bucket.kind === 'savings' ? 'saved' : 'spent'} ${formatCents(net)} this week`
     lines.push(`${bucket.name}: ${st.line} · ${week}`)
   }
   if (!lines.length) return { title: 'Squirrel: this week', body: 'No buckets yet.', tag: 'weekly-summary' }
-  const head = anyNew ? '' : 'Nothing new this week.\n'
+  // entries in the fallback or an archived bucket have no line here, but they still count as something new
+  const head = recent.length ? '' : 'Nothing new this week.\n'
   return { title: 'Squirrel: this week', body: head + lines.join('\n'), tag: 'weekly-summary' }
 }
 
