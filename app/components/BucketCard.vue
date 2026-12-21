@@ -26,10 +26,13 @@ const subs = computed(() => props.bucket.subcategories.filter(s => !s.archived))
 </script>
 
 <template>
-  <!-- Other: dashed, just the amount -->
-  <section v-if="bucket.isFallback" class="rounded-2xl border-[2.5px] border-dashed border-pine p-6">
-    <h2 class="text-2xl">{{ bucket.name }}</h2>
-    <p class="num mt-3 text-4xl">{{ dollars(otherCents ?? 0) }}</p>
+  <!-- Other: same card as the presets, just the amount (no budget) -->
+  <section v-if="bucket.isFallback" class="sticker-card p-6">
+    <div class="flex items-baseline justify-between gap-2">
+      <h2 class="text-2xl">{{ bucket.name }}</h2>
+      <span class="text-sm text-moss">No budget</span>
+    </div>
+    <p class="mt-3"><span class="num text-4xl">{{ dollars(otherCents ?? 0) }}</span> <span class="text-moss">spent this year</span></p>
   </section>
 
   <section v-else class="sticker-card p-6">
