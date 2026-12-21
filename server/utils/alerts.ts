@@ -1,8 +1,9 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, gte, isNull, lte } from 'drizzle-orm'
 import { dueAlerts, elapsedPercent, type AlertRule } from '../../shared/utils/alerts'
 import { periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
+import { weekStart, weekSummaryBody } from '../../shared/utils/weekly'
 import { useDB } from '../db'
-import { alertRules, alertsSent, buckets } from '../db/schema'
+import { alertRules, alertsSent, buckets, entries } from '../db/schema'
 import { loadBucketYear, todayInToronto } from './ledger'
 import { pushConfigured, sendPush, type PushMessage } from './push'
 
@@ -85,17 +86,18 @@ async function checkAlerts(onlyBucketId?: number) {
   if (undelivered) throw new Error(`${undelivered} alert(s) could not be delivered`)
 }
 
-/** One notification with every bucket's standing. */
+/** One notification: every bucket's standing, and what the past week added to it. */
 export async function weeklySummary(): Promise<PushMessage> {
   const db = useDB()
   const today = todayInToronto()
+  const from = weekStart(today)
   const rows = await db.select().from(buckets).where(and(isNull(buckets.archivedAt), eq(buckets.isFallback, false))).orderBy(buckets.id)
-  const lines: string[] = []
-  for (const bucket of rows) {
-    const st = await standing(bucket, today)
-    lines.push(`${bucket.name}: ${st.line}`)
-  }
-  return { title: 'Squirrel: this week', body: lines.join('\n') || 'No buckets yet.', tag: 'weekly-summary' }
+  // a week can straddle New Year, so read it by date rather than from the bucket's year
+  const recent = await db.select().from(entries)
+    .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
+  if (!rows.length) return { title: 'Squirrel: this week', body: 'No buckets yet.', tag: 'weekly-summary' }
+  const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, line: (await standing(b, today)).line })))
+  return { title: 'Squirrel: this week', body: weekSummaryBody(standings, recent, from, today), tag: 'weekly-summary' }
 }
 
 /** Called after an entry is saved. A failure here must never undo or hide the entry. */
