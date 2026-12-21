@@ -1,3 +1,4 @@
+import { formatCents } from './money.ts'
 import { signed, type EntryAmount } from './budget.ts'
 
 /** The date `days` before `on` ('YYYY-MM-DD'). */
@@ -18,4 +19,19 @@ export function weekNet(entries: EntryAmount[], from: string, to: string): numbe
   const inWeek = entries.filter(e => e.occurredOn >= from && e.occurredOn <= to)
   if (!inWeek.length) return null
   return inWeek.reduce((total, e) => total + signed(e), 0)
+}
+
+export type WeekBucket = { id: number, name: string, kind: string, line: string }
+export type WeekEntry = EntryAmount & { bucketId: number }
+
+/** The notification body: one line per bucket with its standing and what the week added. */
+export function weekSummaryBody(buckets: WeekBucket[], recent: WeekEntry[], from: string, to: string): string {
+  const lines = buckets.map((bucket) => {
+    const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, to)
+    const week = net === null ? 'nothing new' : `${bucket.kind === 'savings' ? 'saved' : 'spent'} ${formatCents(net)} this week`
+    return `${bucket.name}: ${bucket.line} · ${week}`
+  })
+  // entries in the fallback or an archived bucket have no line here, but they still count as something new
+  const head = recent.length ? '' : 'Nothing new this week.\n'
+  return head + lines.join('\n')
 }
