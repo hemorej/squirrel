@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte } from 'drizzle-orm'
 import { dueAlerts, elapsedPercent, type AlertRule } from '../../shared/utils/alerts'
 import { periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
-import { weekNet, weekStart } from '../../shared/utils/weekly'
+import { weekStart, weekSummaryBody } from '../../shared/utils/weekly'
 import { useDB } from '../db'
 import { alertRules, alertsSent, buckets, entries } from '../db/schema'
 import { loadBucketYear, todayInToronto } from './ledger'
@@ -95,17 +95,9 @@ export async function weeklySummary(): Promise<PushMessage> {
   // a week can straddle New Year, so read it by date rather than from the bucket's year
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
-  const lines: string[] = []
-  for (const bucket of rows) {
-    const st = await standing(bucket, today)
-    const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, today)
-    const week = net === null ? 'nothing new' : `${bucket.kind === 'savings' ? 'saved' : 'spent'} ${formatCents(net)} this week`
-    lines.push(`${bucket.name}: ${st.line} · ${week}`)
-  }
-  if (!lines.length) return { title: 'Squirrel: this week', body: 'No buckets yet.', tag: 'weekly-summary' }
-  // entries in the fallback or an archived bucket have no line here, but they still count as something new
-  const head = recent.length ? '' : 'Nothing new this week.\n'
-  return { title: 'Squirrel: this week', body: head + lines.join('\n'), tag: 'weekly-summary' }
+  if (!rows.length) return { title: 'Squirrel: this week', body: 'No buckets yet.', tag: 'weekly-summary' }
+  const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, line: (await standing(b, today)).line })))
+  return { title: 'Squirrel: this week', body: weekSummaryBody(standings, recent, from, today), tag: 'weekly-summary' }
 }
 
 /** Called after an entry is saved. A failure here must never undo or hide the entry. */

@@ -1,4 +1,4 @@
-import type { EntryAmount } from './budget'
+import { signed, type EntryAmount } from './budget.ts'
 
 /** The date `days` before `on` ('YYYY-MM-DD'). */
 export function daysBefore(on: string, days: number): string {
@@ -17,5 +17,5 @@ export const weekStart = (today: string) => daysBefore(today, 6)
 export function weekNet(entries: EntryAmount[], from: string, to: string): number | null {
   const inWeek = entries.filter(e => e.occurredOn >= from && e.occurredOn <= to)
   if (!inWeek.length) return null
-  return inWeek.reduce((total, e) => total + (e.type === 'refund' || e.type === 'withdrawal' ? -e.amountCents : e.amountCents), 0)
+  return inWeek.reduce((total, e) => total + signed(e), 0)
 }

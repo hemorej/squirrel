@@ -2,7 +2,7 @@
 export interface Allocation { effectiveFrom: string, amountCents: number }
 export interface EntryAmount { type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn: string }
 
-const signed = (e: EntryAmount) => (e.type === 'refund' || e.type === 'withdrawal' ? -e.amountCents : e.amountCents)
+export const signed = (e: EntryAmount) => (e.type === 'refund' || e.type === 'withdrawal' ? -e.amountCents : e.amountCents)
 const sum = (entries: EntryAmount[]) => entries.reduce((total, e) => total + signed(e), 0)
 
 /** The amount in effect for the period starting on `periodStart`. */

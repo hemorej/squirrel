@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysBefore, weekNet, weekStart } from './weekly.ts'
+import { daysBefore, weekNet, weekStart, weekSummaryBody } from './weekly.ts'
 
 const e = (type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn: string) => ({ type, amountCents, occurredOn })
 
@@ -18,4 +18,21 @@ test('weekNet counts only the week, with refunds taken off', () => {
 test('weekNet is null when nothing was added, not zero', () => {
   assert.equal(weekNet([e('expense', 100, '2026-12-01')], '2026-12-14', '2026-12-20'), null)
   assert.equal(weekNet([], '2026-12-14', '2026-12-20'), null)
+})
+
+const b = (id: number, name: string, kind = 'spend') => ({ id, name, kind, line: '$10.00 of $100.00 used' })
+const ea = (bucketId: number, type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn = '2026-12-16') => ({ bucketId, type, amountCents, occurredOn })
+
+test('summary lists each bucket with its own week', () => {
+  const body = weekSummaryBody([b(1, 'Food'), b(2, 'Fun'), b(3, 'Trip', 'savings')], [ea(1, 'expense', 2500), ea(3, 'contribution', 10000)], '2026-12-14', '2026-12-20')
+  assert.equal(body, [
+    'Food: $10.00 of $100.00 used · spent $25.00 this week',
+    'Fun: $10.00 of $100.00 used · nothing new',
+    'Trip: $10.00 of $100.00 used · saved $100.00 this week',
+  ].join('\n'))
+})
+
+test('summary says so up top when the whole week is empty', () => {
+  const body = weekSummaryBody([b(1, 'Food')], [], '2026-12-14', '2026-12-20')
+  assert.equal(body, 'Nothing new this week.\nFood: $10.00 of $100.00 used · nothing new')
 })
