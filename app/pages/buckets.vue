@@ -133,7 +133,12 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
     <p class="mt-2 min-h-6 font-bold" aria-live="polite">{{ message }}</p>
     <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load buckets.</p>
 
-    <section v-for="b in active" :id="`bucket-${b.id}`" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8">
+    <!-- v-memo: typing in one field must not redraw every section. List here all the state a section reads;
+         `message` is included so that a refused change puts the saved value back in its field. -->
+    <section
+      v-for="b in active" :id="`bucket-${b.id}`" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8"
+      v-memo="[b, message, amounts[b.id], ...Object.values(savings[b.id]!), ...Object.values(subForms[b.id]!), ...Object.values(alertForms[b.id]!)]"
+    >
       <h2 class="text-2xl">{{ b.name }}</h2>
       <p v-if="b.description" class="mt-1 text-moss">{{ b.description }}</p>
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
-const year = ref(new Date().getFullYear())
+const { year, changeYear } = useYear()
 const [{ data: ent }, { data: bk }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
 const asTable = ref(false)
 
@@ -31,7 +31,7 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div><h1 class="text-4xl">Charts</h1><p class="text-moss">Where the money went, and how each year is going.</p></div>
       <div class="flex items-end gap-3">
-        <label class="text-sm font-extrabold uppercase tracking-wide text-moss">Year <input v-model.number="year" type="number" class="field mt-1 block w-24 text-base text-pine"></label>
+        <label class="text-sm font-extrabold uppercase tracking-wide text-moss">Year <input :value="year" type="number" @change="changeYear" class="field mt-1 block w-24 text-base text-pine"></label>
         <UButton variant="outline" size="lg" :icon="asTable ? 'i-heroicons-chart-bar' : 'i-heroicons-table-cells'" @click="asTable = !asTable">{{ asTable ? 'Show as chart' : 'Show as table' }}</UButton>
       </div>
     </div>
