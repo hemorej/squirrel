@@ -1,4 +1,4 @@
-import { allocationFor, periodStart, savingsStatus, spendStatus } from '../../../shared/utils/budget'
+import { allocationFor, periodStart, savingsStatus, signed, spendStatus } from '../../../shared/utils/budget'
 import { useDB } from '../../db'
 import { alertRules, allocations, buckets, entries, subcategories } from '../../db/schema'
 import { byBucket, inYear, savedOutside, todayInToronto } from '../../utils/ledger'
@@ -18,8 +18,11 @@ export default defineEventHandler(async () => {
     savedOutside(year),
   ])
   const [subsOf, amountsOf, entriesOf, rulesOf] = [byBucket(subRows), byBucket(allocRows), byBucket(entryRows), byBucket(ruleRows)]
+  const fallback = bucketRows.find(b => b.isFallback)
   return {
     today,
+    /** Net spent this year in the fallback bucket, which has no budget to report against. */
+    otherCents: (entriesOf.get(fallback?.id ?? 0) ?? []).reduce((t, e) => t + signed(e), 0),
     buckets: bucketRows.map((b) => {
       const amounts = amountsOf.get(b.id) ?? []
       const history = entriesOf.get(b.id) ?? []

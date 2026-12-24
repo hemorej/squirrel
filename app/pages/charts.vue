@@ -1,8 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
 const year = ref(new Date().getFullYear())
-const { data: ent } = await useFetch('/api/entries', { query: { year } })
-const { data: bk } = await useFetch('/api/buckets')
+const [{ data: ent }, { data: bk }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
 const asTable = ref(false)
 
 const SERIES = ['var(--color-chart-cycling)', 'var(--color-chart-photography)']

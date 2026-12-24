@@ -9,7 +9,6 @@ const typeFilter = ref('')
 const search = ref('')
 const query = computed(() => ({ year: year.value, bucketId: bucketId.value || undefined }))
 const { data, refresh, error: loadError } = await useFetch('/api/entries', { query })
-const { data: rules, refresh: refreshRules } = await useFetch('/api/merchant-rules')
 
 type Entry = NonNullable<typeof data.value>['entries'][number]
 const editing = ref<null | {
@@ -65,7 +64,7 @@ const save = () => attempt(async () => {
   const { remembered } = await $fetch<{ remembered: boolean }>(`/api/entries/${id}`, { method: 'PATCH', body: { ...form, amountCents } })
   editing.value = null
   message.value = remembered ? `Saved, and remembered for ${form.merchant}.` : 'Saved.'
-  await Promise.all([refresh(), refreshRules()])
+  await refresh()
 })
 
 const remove = (e: Entry) => attempt(async () => {
@@ -74,11 +73,6 @@ const remove = (e: Entry) => attempt(async () => {
   deleting.value = null
   message.value = `Deleted ${formatCents(e.amountCents)}. ${bucketOf(e.bucketId)?.name} totals are updated.`
   await refresh()
-})
-
-const forget = (merchantKey: string) => attempt(async () => {
-  await $fetch('/api/merchant-rules', { method: 'DELETE', query: { merchantKey } })
-  await refreshRules()
 })
 </script>
 

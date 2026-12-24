@@ -2,9 +2,11 @@
 import { elapsedPercent } from '#shared/utils/alerts'
 definePageMeta({ layout: 'desktop' })
 
-const { data, refresh: refreshBuckets } = await useFetch('/api/buckets')
+const [{ data, refresh: refreshBuckets }, { data: ent, refresh: refreshEntries }] = await Promise.all([
+  useFetch('/api/buckets'),
+  useFetch('/api/entries', { query: { year: new Date().getFullYear(), limit: 5 } }),
+])
 const year = computed(() => Number(data.value?.today.slice(0, 4)))
-const { data: ent, refresh: refreshEntries } = await useFetch('/api/entries', { query: { year: new Date().getFullYear() } })
 
 // Log an entry from a line of text, as on the phone. The figures below catch up when one is recorded, removed or moves to a new bucket.
 const c = useEntryComposer()
@@ -13,13 +15,10 @@ watch(() => c.recorded, () => Promise.all([refreshBuckets(), refreshEntries()]))
 const today = computed(() => data.value?.today ?? '')
 // The built-in Other bucket always comes after the custom ones.
 const active = computed(() => (data.value?.buckets.filter(b => !b.archived) ?? []).sort((a, b) => Number(a.isFallback) - Number(b.isFallback)))
-const other = computed(() => active.value.find(b => b.isFallback))
 const yearPct = computed(() => (today.value ? Math.round(elapsedPercent('yearly', today.value)) : 0))
-const otherEntries = computed(() => ent.value?.entries.filter(e => e.bucketId === other.value?.id) ?? [])
-const otherCents = computed(() => otherEntries.value.reduce((t, e) => t + (e.type === 'refund' ? -e.amountCents : e.amountCents), 0))
 const bucketOf = (id: number) => ent.value?.buckets.find(b => b.id === id)
 const subName = (id: number | null) => ent.value?.subcategories.find(s => s.id === id)?.name
-const recent = computed(() => ent.value?.entries.slice(0, 5) ?? [])
+const recent = computed(() => ent.value?.entries ?? [])
 
 // "Needs a look": overspent or behind pace
 const attention = computed(() => {
@@ -60,7 +59,7 @@ const attention = computed(() => {
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
-      <BucketCard v-for="b in active" :key="b.id" :bucket="b" :today="today" :other-cents="otherCents" />
+      <BucketCard v-for="b in active" :key="b.id" :bucket="b" :today="today" :other-cents="data?.otherCents" />
     </div>
 
     <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">
