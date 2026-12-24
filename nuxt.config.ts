@@ -44,7 +44,7 @@ export default defineNuxtConfig({
         },
     },
 
-    routeRules: { '/history': { redirect: '/charts' } },
+    routeRules: { '/history': { redirect: '/charts' }, '/buckets': { redirect: '/budgets' } },
 
     // .ts files too: status and type icons are named in shared/utils/status.ts and app/utils/display.ts
     icon: { serverBundle: false, clientBundle: { scan: { globInclude: ['app/**/*.{vue,ts}', 'shared/**/*.ts'] } } },

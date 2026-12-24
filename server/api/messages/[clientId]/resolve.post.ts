@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
       const wanted = name ?? proposal.category
       const [same] = await tx.select().from(buckets).where(eq(buckets.name, wanted))
       if (same && (same.archivedAt || same.kind !== 'spend' || same.isFallback)) {
-        throw createError({ statusCode: 409, statusMessage: 'A bucket with that name already exists. Pick another name.' })
+        throw createError({ statusCode: 409, statusMessage: 'A budget with that name already exists. Pick another name.' })
       }
       // an active spend bucket with that name is used as is, rather than refused
       // no budget yet, so no alerts: they would call the first entry "over budget"

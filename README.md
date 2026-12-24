@@ -9,7 +9,9 @@ Budget and savings-goal tracker fed by short typed messages. See `SPEC.md`; serv
     pnpm enroll              # one-time link to create a passkey
     pnpm eval:parser         # example messages against the real API (billed)
 
-Load your buckets once: `psql "$DATABASE_URL" -f scripts/seed-2026.local.sql`
+Load your budgets once: `psql "$DATABASE_URL" -f scripts/seed-2026.local.sql`
+
+The app calls a budget what the database and API call a *bucket*.
 
 ## Artwork
 

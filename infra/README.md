@@ -28,8 +28,8 @@ Do these in order. Nothing here touches other apps on the droplet.
 10. **Deploy:** push to `main`. The deploy checks `/api/health`, which needs the database, and rolls back if it fails.
 11. **First passkey,** on the droplet:
     `cd /home/forge/squirrel/current && (set -a; . ./.env; set +a; node enroll.cjs)`, then open the printed link.
-12. **Buckets and budgets:** run `scripts/seed-2026.local.sql` once with `psql` (it is kept out of git because it holds
-    your real budgets), or add them on the Buckets page.
+12. **Budgets:** run `scripts/seed-2026.local.sql` once with `psql` (it is kept out of git because it holds
+    your real amounts), or add them on the Budgets page.
 13. **Alerts on your iPhone:** open the site in Safari, Share, Add to Home Screen, open it from the Home Screen,
     tap Enable alerts, then Send a test.
 

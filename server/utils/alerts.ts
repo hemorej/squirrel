@@ -95,7 +95,7 @@ export async function weeklySummary(): Promise<PushMessage> {
   // a week can straddle New Year, so read it by date rather than from the bucket's year
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
-  if (!rows.length) return { title: 'Squirrel: this week', body: 'No buckets yet.', tag: 'weekly-summary' }
+  if (!rows.length) return { title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }
   const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, line: (await standing(b, today)).line })))
   return { title: 'Squirrel: this week', body: weekSummaryBody(standings, recent, from, today), tag: 'weekly-summary' }
 }

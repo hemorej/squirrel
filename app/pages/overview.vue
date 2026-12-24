@@ -2,23 +2,23 @@
 import { elapsedPercent } from '#shared/utils/alerts'
 definePageMeta({ layout: 'desktop' })
 
-const [{ data: bucketData, refresh: refreshBuckets, error: bucketError }, { data: entryData, refresh: refreshEntries, error: entryError }] = await Promise.all([
+const [{ data: budgetData, refresh: refreshBudgets, error: budgetError }, { data: entryData, refresh: refreshEntries, error: entryError }] = await Promise.all([
   useFetch('/api/buckets'),
   useFetch('/api/entries', { query: { year: new Date().getFullYear(), limit: 5 } }),
 ])
-const data = useLastLoaded(bucketData)
+const data = useLastLoaded(budgetData)
 const ent = useLastLoaded(entryData)
 const year = computed(() => Number(data.value?.today.slice(0, 4)))
 
-// Log an entry from a line of text, as on the phone. The figures below catch up when one is recorded, removed or moves to a new bucket.
+// Log an entry from a line of text, as on the phone. The figures below catch up when one is recorded, removed or moves to a new budget.
 const c = useEntryComposer()
-watch(() => c.recorded, () => Promise.all([refreshBuckets(), refreshEntries()]))
+watch(() => c.recorded, () => Promise.all([refreshBudgets(), refreshEntries()]))
 
 const today = computed(() => data.value?.today ?? '')
-// The built-in Other bucket always comes after the custom ones.
+// The built-in Other budget always comes after the custom ones.
 const active = computed(() => (data.value?.buckets.filter(b => !b.archived) ?? []).sort((a, b) => Number(a.isFallback) - Number(b.isFallback)))
 const yearPct = computed(() => (today.value ? Math.round(elapsedPercent('yearly', today.value)) : 0))
-const bucketOf = (id: number) => ent.value?.buckets.find(b => b.id === id)
+const budgetOf = (id: number) => ent.value?.buckets.find(b => b.id === id)
 const subName = (id: number | null) => ent.value?.subcategories.find(s => s.id === id)?.name
 const recent = computed(() => ent.value?.entries ?? [])
 
@@ -28,11 +28,11 @@ const attention = computed(() => {
   for (const b of active.value) {
     if (b.spend && (b.spend.availableCents <= 0 ? b.spend.spentCents > 0 : b.spend.spentCents > b.spend.availableCents)) {
       const over = b.spend.spentCents - b.spend.availableCents
-      items.push({ key: `o${b.id}`, icon: 'i-heroicons-exclamation-triangle', tone: 'bg-tomato-tint text-tomato-text', title: `${b.name} is ${dollars(over)} over`, detail: `Budget ${dollars(b.spend.availableCents)}, used ${dollars(b.spend.spentCents)}`, to: '/buckets', action: 'Open bucket' })
+      items.push({ key: `o${b.id}`, icon: 'i-heroicons-exclamation-triangle', tone: 'bg-tomato-tint text-tomato-text', title: `${b.name} is ${dollars(over)} over`, detail: `Budget ${dollars(b.spend.availableCents)}, used ${dollars(b.spend.spentCents)}`, to: '/budgets', action: 'Open budget' })
     }
     if (b.savings && b.savings.targetCents > 0) {
       const gap = Math.round(b.savings.targetCents * elapsedPercent('yearly', today.value) / 100) - b.savings.progressCents
-      if (gap > b.savings.targetCents * 0.1) items.push({ key: `s${b.id}`, icon: 'i-heroicons-arrow-trending-down', tone: 'bg-pumpkin-tint text-pumpkin-text', title: `${b.name} is ${dollars(gap)} behind pace`, detail: `${dollars(b.savings.progressCents)} saved, about ${dollars(b.savings.progressCents + gap)} expected by now`, to: '/buckets', action: 'Open bucket' })
+      if (gap > b.savings.targetCents * 0.1) items.push({ key: `s${b.id}`, icon: 'i-heroicons-arrow-trending-down', tone: 'bg-pumpkin-tint text-pumpkin-text', title: `${b.name} is ${dollars(gap)} behind pace`, detail: `${dollars(b.savings.progressCents)} saved, about ${dollars(b.savings.progressCents + gap)} expected by now`, to: '/budgets', action: 'Open budget' })
     }
   }
   return items
@@ -42,8 +42,8 @@ const attention = computed(() => {
 <template>
   <div>
     <h1 class="text-4xl">Overview</h1>
-    <p v-if="data" class="text-moss">Where every bucket stands as of {{ shortDate(today) }}, {{ year }}</p>
-    <p v-if="bucketError || entryError" class="mt-2 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the latest figures. Reload to try again.</p>
+    <p v-if="data" class="text-moss">Where every budget stands as of {{ shortDate(today) }}, {{ year }}</p>
+    <p v-if="budgetError || entryError" class="mt-2 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the latest figures. Reload to try again.</p>
 
     <form class="sticker-card mt-6 flex items-end gap-3 p-4" @submit.prevent="c.send()">
       <label for="entry" class="sr-only">New entry</label>
@@ -57,12 +57,12 @@ const attention = computed(() => {
 
     <div v-if="data" class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">
       <span class="font-bold">The year so far</span>
-      <div class="min-w-40 flex-1"><BucketBar :percent="yearPct" tone="lake" :label="`The year so far, ${yearPct}% gone`" /></div>
+      <div class="min-w-40 flex-1"><BudgetBar :percent="yearPct" tone="lake" :label="`The year so far, ${yearPct}% gone`" /></div>
       <span class="text-sm">{{ shortDate(today) }} · {{ yearPct }}% of {{ year }} is gone. This is the pace line on every bar.</span>
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
-      <BucketCard v-for="b in active" :key="b.id" :bucket="b" :today="today" :other-cents="data?.otherCents" />
+      <BudgetCard v-for="b in active" :key="b.id" :budget="b" :today="today" :other-cents="data?.otherCents" />
     </div>
 
     <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">
@@ -84,7 +84,7 @@ const attention = computed(() => {
         <ul class="mt-2 divide-y-2 divide-sage-deep">
           <li v-for="e in recent" :key="e.id" class="flex items-center gap-4 py-3">
             <span class="w-14 text-sm text-moss">{{ shortDate(e.occurredOn) }}</span>
-            <div class="min-w-0 flex-1"><p class="truncate font-extrabold">{{ e.merchant || '—' }}</p><p class="text-sm text-moss">{{ bucketOf(e.bucketId)?.name }}<template v-if="e.subcategoryId"> › {{ subName(e.subcategoryId) }}</template></p></div>
+            <div class="min-w-0 flex-1"><p class="truncate font-extrabold">{{ e.merchant || '—' }}</p><p class="text-sm text-moss">{{ budgetOf(e.bucketId)?.name }}<template v-if="e.subcategoryId"> › {{ subName(e.subcategoryId) }}</template></p></div>
             <span class="num text-xl">{{ signedAmount(e.type, e.amountCents) }}</span>
           </li>
         </ul>

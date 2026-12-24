@@ -5,7 +5,7 @@ import { spendState } from '#shared/utils/status'
 import { alertKindLabel, alertKindsFor, type AlertKind } from '#shared/utils/alertRules'
 
 const { data, refresh, error: loadError } = await useFetch('/api/buckets')
-type Bucket = NonNullable<typeof data.value>['buckets'][number]
+type Budget = NonNullable<typeof data.value>['buckets'][number]
 
 const message = ref('')
 const amounts = reactive<Record<number, string>>({})
@@ -41,7 +41,7 @@ async function attempt(action: () => Promise<string | void>) {
 const call = (url: string, method: 'POST' | 'PATCH' | 'PUT', body: object) => $fetch(url, { method, body })
 const cents = (text: string, allowZero = false) => (allowZero && /^[0\s.$]*$/.test(text) ? 0 : parseDollars(text))
 
-const addBucket = () => attempt(async () => {
+const addBudget = () => attempt(async () => {
   const amountCents = cents(created.amount, true)
   if (amountCents === null) return 'Enter an amount such as 3100 or 19.99.'
   await call('/api/buckets', 'POST', {
@@ -49,10 +49,10 @@ const addBucket = () => attempt(async () => {
     period: created.kind === 'savings' ? 'yearly' : created.period, amountCents,
   })
   Object.assign(created, { name: '', description: '', amount: '' })
-  return 'Bucket added.'
+  return 'Budget added.'
 })
 
-const saveAmount = (b: Bucket) => attempt(async () => {
+const saveAmount = (b: Budget) => attempt(async () => {
   const amountCents = cents(amounts[b.id]!, true)
   if (amountCents === null) return 'Enter an amount such as 3100 or 19.99.'
   const { effectiveFrom } = await call(`/api/buckets/${b.id}/allocation`, 'PUT', { amountCents }) as { effectiveFrom: string }
@@ -60,20 +60,20 @@ const saveAmount = (b: Bucket) => attempt(async () => {
   return `${b.name} is ${formatCents(amountCents)} from ${effectiveFrom}.`
 })
 
-const rename = (b: Bucket) => attempt(async () => {
+const rename = (b: Budget) => attempt(async () => {
   const name = prompt('New name', b.name)?.trim()
   if (name && name !== b.name) await call(`/api/buckets/${b.id}`, 'PATCH', { name })
 })
-const describe = (b: Bucket) => attempt(async () => {
+const describe = (b: Budget) => attempt(async () => {
   const description = prompt('Describe what belongs here (Claude reads this)', b.description ?? '')
   if (description !== null) await call(`/api/buckets/${b.id}`, 'PATCH', { description: description.trim() || null })
 })
-const archive = (b: Bucket, archived: boolean) => attempt(async () => {
+const archive = (b: Budget, archived: boolean) => attempt(async () => {
   if (archived && !confirm(`Archive ${b.name}? Its entries stay, but new messages will not go to it.`)) return
   await call(`/api/buckets/${b.id}`, 'PATCH', { archived })
 })
 
-const addSub = (b: Bucket) => attempt(async () => {
+const addSub = (b: Budget) => attempt(async () => {
   const form = subForms[b.id]!
   const { uncategorized } = await call(`/api/buckets/${b.id}/subcategories`, 'POST', { name: form.name, description: form.description || null }) as { uncategorized: number }
   Object.assign(form, { name: '', description: '' })
@@ -95,7 +95,7 @@ const describeSub = (id: number, current: string | null) => attempt(async () => 
 })
 const archiveSub = (id: number, archived: boolean) => attempt(() => call(`/api/subcategories/${id}`, 'PATCH', { archived }).then(() => undefined))
 
-const addSaving = (b: Bucket) => attempt(async () => {
+const addSaving = (b: Budget) => attempt(async () => {
   const form = savings[b.id]!
   const amountCents = parseDollars(form.amount)
   if (!amountCents) return 'Enter an amount such as 150 or 19.99.'
@@ -106,7 +106,7 @@ const addSaving = (b: Bucket) => attempt(async () => {
   return form.type === 'contribution' ? 'Contribution added.' : 'Withdrawal recorded.'
 })
 
-const addAlert = (b: Bucket) => attempt(async () => {
+const addAlert = (b: Budget) => attempt(async () => {
   const form = alertForms[b.id]!
   const percent = Number(form.percent)
   if (!Number.isInteger(percent)) return 'Enter a whole number, such as 75.'
@@ -126,28 +126,28 @@ const removeAlert = (id: number) => attempt(async () => {
   await $fetch(`/api/alert-rules/${id}`, { method: 'DELETE' })
 })
 
-// The built-in Other bucket always comes after the custom ones.
+// The built-in Other budget always comes after the custom ones.
 const active = computed(() => (data.value?.buckets.filter(b => !b.archived) ?? []).sort((a, b) => Number(a.isFallback) - Number(b.isFallback)))
-const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archived) ?? [])
+const archivedBudgets = computed(() => data.value?.buckets.filter(b => b.archived) ?? [])
 </script>
 
 <template>
   <div>
-    <h1 class="text-4xl">Buckets</h1>
+    <h1 class="text-4xl">Budgets</h1>
     <p class="text-moss">Budgets, goals and the labels inside them.</p>
     <p class="mt-2 min-h-6 font-bold" aria-live="polite">{{ message }}</p>
-    <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load buckets.</p>
+    <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load budgets.</p>
 
     <!-- v-memo: typing in one field must not redraw every section. List here all the state a section reads;
          `message` is included so that a refused change puts the saved value back in its field. -->
     <section
-      v-for="b in active" :id="`bucket-${b.id}`" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8"
+      v-for="b in active" :id="`budget-${b.id}`" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8"
       v-memo="[b, message, amounts[b.id], ...Object.values(savings[b.id]!), ...Object.values(subForms[b.id]!), ...Object.values(alertForms[b.id]!)]"
     >
       <h2 class="text-2xl">{{ b.name }}</h2>
       <p v-if="b.description" class="mt-1 text-moss">{{ b.description }}</p>
 
-      <p v-if="b.isFallback" class="mt-4">Anything that fits no other bucket lands here. It has no budget and no alerts.</p>
+      <p v-if="b.isFallback" class="mt-4">Anything that fits no other budget lands here. It has no amount and no alerts.</p>
       <template v-else>
         <div class="mt-5 grid gap-2 border-t-2 border-sage-deep pt-5">
           <template v-if="b.spend">
@@ -242,8 +242,8 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
       </div>
     </section>
 
-    <form class="mt-8 grid gap-3 sticker-card p-6 sm:grid-cols-2" @submit.prevent="addBucket">
-      <h2 class="text-2xl sm:col-span-2">Add a bucket</h2>
+    <form class="mt-8 grid gap-3 sticker-card p-6 sm:grid-cols-2" @submit.prevent="addBudget">
+      <h2 class="text-2xl sm:col-span-2">Add a budget</h2>
       <label>Name <input v-model="created.name" name="new-name" required maxlength="60" class="field w-full"></label>
       <label>Amount ($) <input v-model="created.amount" name="new-amount" required class="field w-full"></label>
       <label>Kind
@@ -261,13 +261,13 @@ const archivedBuckets = computed(() => data.value?.buckets.filter(b => b.archive
       <label class="sm:col-span-2">What belongs here (Claude reads this)
         <input v-model="created.description" maxlength="300" class="field w-full">
       </label>
-      <div><UButton type="submit">Add bucket</UButton></div>
+      <div><UButton type="submit">Add budget</UButton></div>
     </form>
 
-    <template v-if="archivedBuckets.length">
+    <template v-if="archivedBudgets.length">
       <h2 class="mt-8 text-2xl">Archived</h2>
       <ul>
-        <li v-for="b in archivedBuckets" :key="b.id">
+        <li v-for="b in archivedBudgets" :key="b.id">
           {{ b.name }} <UButton variant="ghost" size="xs" @click="archive(b, false)">Restore</UButton>
         </li>
       </ul>

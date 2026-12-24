@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   if (!body.success) throw badRequest('Check the fields and try again.')
   const db = useDB()
   const [bucket] = await db.select().from(buckets).where(eq(buckets.id, bucketId))
-  if (!bucket || bucket.isFallback) throw badRequest('That bucket cannot have subcategories.')
+  if (!bucket || bucket.isFallback) throw badRequest('That budget cannot have subcategories.')
   const [taken] = await db.select({ id: subcategories.id }).from(subcategories)
     .where(and(eq(subcategories.bucketId, bucketId), eq(subcategories.name, body.data.name)))
   if (taken) throw createError({ statusCode: 409, statusMessage: 'That subcategory already exists.' })

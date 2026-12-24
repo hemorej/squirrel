@@ -16,7 +16,7 @@ const MAX: Record<AlertKind, number> = { threshold: 200, pace: 100, milestone: 1
 
 /** Returns what is wrong with the rule, or null when it is acceptable. */
 export function alertRuleProblem(bucketKind: 'spend' | 'savings', kind: AlertKind, percent: number): string | null {
-  if (!alertKindsFor(bucketKind).includes(kind)) return `${alertKindLabel[kind].label} alerts do not apply to ${bucketKind} buckets.`
+  if (!alertKindsFor(bucketKind).includes(kind)) return `${alertKindLabel[kind].label} alerts do not apply to ${bucketKind} budgets.`
   if (!Number.isInteger(percent) || percent < 1 || percent > MAX[kind]) return `Use a whole number from 1 to ${MAX[kind]}.`
   return null
 }

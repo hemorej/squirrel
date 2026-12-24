@@ -15,16 +15,16 @@ async function forget(r: NonNullable<typeof rules.value>[number]) {
 <template>
   <div>
     <h1 class="text-4xl">Merchants</h1>
-    <p class="text-moss">Places Squirrel remembers, and the bucket they go to.</p>
+    <p class="text-moss">Places Squirrel remembers, and the budget they go to.</p>
     <label class="mt-6 block max-w-md font-extrabold">Search <input v-model="search" type="search" placeholder="Merchant" class="field block w-full"></label>
 
     <div v-if="!rules?.length" class="sticker-card mt-6 flex items-center gap-4 p-6">
       <img src="/mascot.png" alt="" class="size-24 shrink-0">
-      <div><h2 class="text-2xl">Nothing remembered yet</h2><p class="text-moss">When you change an entry's bucket on the Entries page, leave "Remember for this merchant" ticked. Later entries from that merchant go to the same bucket.</p></div>
+      <div><h2 class="text-2xl">Nothing remembered yet</h2><p class="text-moss">When you change an entry's budget on the Entries page, leave "Remember for this merchant" ticked. Later entries from that merchant go to the same budget.</p></div>
     </div>
     <div v-else class="sticker-card mt-6 overflow-x-auto">
       <table class="striped w-full text-left">
-        <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Merchant</th><th>Bucket</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Merchant</th><th>Budget</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>
           <tr v-for="r in shown" :key="r.merchantKey" class="border-t-2 border-sage-deep hover:bg-sage-deep">
             <td class="font-extrabold">{{ r.merchantKey }}</td>

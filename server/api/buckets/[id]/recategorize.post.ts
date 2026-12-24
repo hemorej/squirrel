@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const bucketId = idParam(event)
   const db = useDB()
   const [bucket] = await db.select().from(buckets).where(eq(buckets.id, bucketId))
-  if (!bucket || bucket.isFallback) throw badRequest('That bucket cannot have subcategories.')
+  if (!bucket || bucket.isFallback) throw badRequest('That budget cannot have subcategories.')
   const subs = await db.select().from(subcategories)
     .where(and(eq(subcategories.bucketId, bucketId), isNull(subcategories.archivedAt)))
   const list = await db.select({ id: entries.id, merchant: entries.merchant, note: entries.note, message: messages.body })

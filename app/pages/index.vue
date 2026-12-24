@@ -72,7 +72,7 @@ onMounted(() => {
     <div class="mt-auto flex flex-col gap-4 pt-8" aria-live="polite">
       <!-- One-time alerts card -->
       <section v-if="push.state.value === 'off' && !c.result && !c.busy && !c.error" class="sticker-card flex flex-col items-center gap-3 p-4 text-center">
-        <p class="font-display text-xl">Want a nudge when a bucket runs low?</p>
+        <p class="font-display text-xl">Want a nudge when a budget runs low?</p>
         <UButton icon="i-heroicons-bell" size="xl" @click="push.enable()">Enable alerts</UButton>
       </section>
 

@@ -17,11 +17,11 @@ export default defineEventHandler(async (event) => {
   const { archived, ...rest } = body.data
   const db = useDB()
   const [bucket] = await db.select().from(buckets).where(eq(buckets.id, id))
-  if (!bucket) throw createError({ statusCode: 404, statusMessage: 'No such bucket.' })
-  if (bucket.isFallback && (archived || (rest.name && rest.name !== bucket.name))) throw badRequest('The fallback bucket cannot be renamed or archived.')
+  if (!bucket) throw createError({ statusCode: 404, statusMessage: 'No such budget.' })
+  if (bucket.isFallback && (archived || (rest.name && rest.name !== bucket.name))) throw badRequest('The fallback budget cannot be renamed or archived.')
   if (rest.name && rest.name !== bucket.name) {
     const [taken] = await db.select({ id: buckets.id }).from(buckets).where(eq(buckets.name, rest.name))
-    if (taken) throw createError({ statusCode: 409, statusMessage: 'A bucket with that name already exists.' })
+    if (taken) throw createError({ statusCode: 409, statusMessage: 'A budget with that name already exists.' })
   }
   await db.update(buckets).set({ ...rest, ...(archived === undefined ? {} : { archivedAt: archived ? new Date() : null }) }).where(eq(buckets.id, id))
   getLogger('buckets').info('buckets.updated', { requestId: event.context.requestId, bucketId: id })

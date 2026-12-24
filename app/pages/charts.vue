@@ -1,13 +1,13 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
 const { year, changeYear } = useYear()
-const [{ data: ent, error: entryError }, { data: bk, error: bucketError }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
+const [{ data: ent, error: entryError }, { data: bk, error: budgetError }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
 const asTable = ref(false)
 
 const SERIES = ['var(--color-chart-cycling)', 'var(--color-chart-photography)']
 const signed = (t: string, c: number) => (t === 'refund' || t === 'withdrawal' ? -c : c)
 
-// Net spending per subcategory, one chart per spend bucket
+// Net spending per subcategory, one chart per spend budget
 const charts = computed(() => (bk.value?.buckets ?? []).filter(b => b.kind === 'spend' && !b.isFallback && !b.archived).map((b, i) => {
   const subs = (ent.value?.subcategories ?? []).filter(s => s.bucketId === b.id)
   const items = subs.map(s => ({
@@ -20,7 +20,7 @@ const charts = computed(() => (bk.value?.buckets ?? []).filter(b => b.kind === '
   return { id: b.id, name: b.name, color: SERIES[i % SERIES.length]!, items, max: Math.max(1, ...items.map(x => x.cents)) }
 }))
 
-// Year-by-year: budget vs used per bucket, saved vs target
+// Year-by-year: amount vs used per budget, saved vs target
 const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallback && !b.archived).map(b => b.spend
   ? { id: b.id, name: b.name, kind: 'Spend', used: b.spend.spentCents, goal: b.spend.availableCents, goalLabel: 'Available', total: null as number | null }
   : { id: b.id, name: b.name, kind: 'Savings', used: b.savings?.progressCents ?? 0, goal: b.savings?.targetCents ?? 0, goalLabel: 'Target', total: b.savings?.totalCents ?? 0 }))
@@ -36,7 +36,7 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
       </div>
     </div>
 
-    <p v-if="entryError || bucketError" class="mt-4 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the charts. Reload to try again.</p>
+    <p v-if="entryError || budgetError" class="mt-4 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the charts. Reload to try again.</p>
 
     <div v-if="ent" class="mt-6 grid items-start gap-6 lg:grid-cols-2">
       <section v-for="c in charts" :key="c.id" class="sticker-card p-6">
@@ -59,7 +59,7 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
       <p class="text-sm text-moss">Budget against used, saved against target. Nothing carries across January 1.</p>
       <div class="mt-3 overflow-x-auto">
         <table class="striped w-full text-left">
-          <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Bucket</th><th>Kind</th><th class="text-right">Budget / target</th><th class="text-right">Used / saved</th><th class="text-right">All-time saved</th></tr></thead>
+          <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Budget</th><th>Kind</th><th class="text-right">Amount / target</th><th class="text-right">Used / saved</th><th class="text-right">All-time saved</th></tr></thead>
           <tbody>
             <tr v-for="h in history" :key="h.id" class="border-t-2 border-sage-deep">
               <td class="font-extrabold">{{ h.name }}</td><td>{{ h.kind }}</td>
