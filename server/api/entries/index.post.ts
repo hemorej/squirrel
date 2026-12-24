@@ -26,5 +26,6 @@ export default defineEventHandler(async (event) => {
     return inserted!
   })
   getLogger('entries').info('entries.created', { requestId: event.context.requestId, entryId: row.id, by: 'hand' })
+  event.waitUntil(alertsAfterEntry(body.data.bucketId))
   return { id: row.id }
 })

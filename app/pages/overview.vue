@@ -2,10 +2,12 @@
 import { elapsedPercent } from '#shared/utils/alerts'
 definePageMeta({ layout: 'desktop' })
 
-const [{ data, refresh: refreshBuckets }, { data: ent, refresh: refreshEntries }] = await Promise.all([
+const [{ data: bucketData, refresh: refreshBuckets, error: bucketError }, { data: entryData, refresh: refreshEntries, error: entryError }] = await Promise.all([
   useFetch('/api/buckets'),
   useFetch('/api/entries', { query: { year: new Date().getFullYear(), limit: 5 } }),
 ])
+const data = useLastLoaded(bucketData)
+const ent = useLastLoaded(entryData)
 const year = computed(() => Number(data.value?.today.slice(0, 4)))
 
 // Log an entry from a line of text, as on the phone. The figures below catch up when one is recorded, removed or moves to a new bucket.
@@ -40,7 +42,8 @@ const attention = computed(() => {
 <template>
   <div>
     <h1 class="text-4xl">Overview</h1>
-    <p class="text-moss">Where every bucket stands as of {{ shortDate(today) }}, {{ year }}</p>
+    <p v-if="data" class="text-moss">Where every bucket stands as of {{ shortDate(today) }}, {{ year }}</p>
+    <p v-if="bucketError || entryError" class="mt-2 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the latest figures. Reload to try again.</p>
 
     <form class="sticker-card mt-6 flex items-end gap-3 p-4" @submit.prevent="c.send()">
       <label for="entry" class="sr-only">New entry</label>
@@ -52,7 +55,7 @@ const attention = computed(() => {
     </form>
     <div v-if="c.busy || c.error || c.result" class="mt-4 max-w-xl" aria-live="polite"><EntryResult :c="c" links /></div>
 
-    <div class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">
+    <div v-if="data" class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">
       <span class="font-bold">The year so far</span>
       <div class="min-w-40 flex-1"><BucketBar :percent="yearPct" tone="lake" :label="`The year so far, ${yearPct}% gone`" /></div>
       <span class="text-sm">{{ shortDate(today) }} · {{ yearPct }}% of {{ year }} is gone. This is the pace line on every bar.</span>
@@ -63,7 +66,7 @@ const attention = computed(() => {
     </div>
 
     <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">
-      <section class="sticker-card p-6">
+      <section v-if="data" class="sticker-card p-6">
         <h2 class="flex items-center gap-2 text-2xl"><img src="/mascot.png" alt="" class="size-10">Needs a look</h2>
         <p v-if="!attention.length" class="mt-4 text-moss">Nothing needs attention. All quiet in the burrow.</p>
         <ul class="mt-2 divide-y-2 divide-sage-deep">
@@ -75,7 +78,7 @@ const attention = computed(() => {
         </ul>
       </section>
 
-      <section class="sticker-card p-6">
+      <section v-if="ent" class="sticker-card p-6">
         <div class="flex items-baseline justify-between"><h2 class="text-2xl">Latest entries</h2><NuxtLink to="/entries" class="font-extrabold underline">See all</NuxtLink></div>
         <p v-if="!recent.length" class="mt-4 text-moss">No entries yet.</p>
         <ul class="mt-2 divide-y-2 divide-sage-deep">

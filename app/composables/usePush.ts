@@ -4,6 +4,8 @@ const toBytes = (base64Url: string) => {
   return Uint8Array.from(atob(padded), c => c.charCodeAt(0))
 }
 
+const saveSubscription = (subscription: PushSubscription) => $fetch('/api/push/subscribe', { method: 'POST', body: subscription.toJSON() })
+
 export function usePush() {
   // 'checking' until the browser has been asked; iPhones only allow push once the app is on the Home Screen
   const state = ref<'checking' | 'unsupported' | 'needs-install' | 'off' | 'on' | 'denied'>('checking')
@@ -21,7 +23,10 @@ export function usePush() {
       return
     }
     const registration = await navigator.serviceWorker.getRegistration('/')
-    state.value = (await registration?.pushManager.getSubscription()) ? 'on' : 'off'
+    const subscription = await registration?.pushManager.getSubscription()
+    state.value = subscription ? 'on' : 'off'
+    // Save it again on each visit, in case the server missed it when alerts were enabled.
+    if (subscription) await saveSubscription(subscription).catch(() => {})
   }
 
   async function enable() {
@@ -35,7 +40,7 @@ export function usePush() {
       const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
       await navigator.serviceWorker.ready
       const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) })
-      await $fetch('/api/push/subscribe', { method: 'POST', body: subscription.toJSON() })
+      await saveSubscription(subscription)
       state.value = 'on'
     }
     catch (e: any) {

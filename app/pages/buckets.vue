@@ -14,10 +14,14 @@ const savings = reactive<Record<number, { type: 'contribution' | 'withdrawal', a
 const alertForms = reactive<Record<number, { kind: AlertKind, percent: string }>>({})
 const created = reactive({ name: '', description: '', kind: 'spend' as 'spend' | 'savings', period: 'yearly' as 'monthly' | 'yearly', amount: '' })
 
+// The saved amounts as last loaded, to tell an unsaved edit from an untouched field.
+const loadedAmounts: Record<number, string> = {}
 const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2))
 watch(data, (d) => {
   for (const b of d?.buckets ?? []) {
-    amounts[b.id] = dollars(b.amountCents)
+    const saved = dollars(b.amountCents)
+    if (amounts[b.id] === loadedAmounts[b.id]) amounts[b.id] = saved
+    loadedAmounts[b.id] = saved
     subForms[b.id] ??= { name: '', description: '' }
     alertForms[b.id] ??= { kind: alertKindsFor(b.kind)[0]!, percent: '' }
     savings[b.id] ??= { type: 'contribution', amount: '', occurredOn: d!.today }
@@ -52,6 +56,7 @@ const saveAmount = (b: Bucket) => attempt(async () => {
   const amountCents = cents(amounts[b.id]!, true)
   if (amountCents === null) return 'Enter an amount such as 3100 or 19.99.'
   const { effectiveFrom } = await call(`/api/buckets/${b.id}/allocation`, 'PUT', { amountCents }) as { effectiveFrom: string }
+  amounts[b.id] = dollars(amountCents)
   return `${b.name} is ${formatCents(amountCents)} from ${effectiveFrom}.`
 })
 

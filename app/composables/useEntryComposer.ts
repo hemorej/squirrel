@@ -15,6 +15,7 @@ export function useEntryComposer() {
     error: '',
     result: null as ComposerResult | null,
     undone: false,
+    undoError: '',
     // the answer to "create this category?"
     categoryName: '',
     answerError: '',
@@ -34,6 +35,7 @@ export function useEntryComposer() {
     c.error = ''
     c.result = null
     c.undone = false
+    c.undoError = ''
     try {
       c.result = await $fetch<ComposerResult>('/api/messages', { method: 'POST', body: { clientId: attempt.clientId, text: value } })
       attempt = null
@@ -71,6 +73,7 @@ export function useEntryComposer() {
   async function undo() {
     const id = c.result?.entryId
     if (!id) return
+    c.undoError = ''
     try {
       await $fetch(`/api/entries/${id}`, { method: 'DELETE' })
       c.undone = true
@@ -78,7 +81,7 @@ export function useEntryComposer() {
       c.recorded++
     }
     catch {
-      c.error = 'Undo failed. Try again.'
+      c.undoError = 'Undo failed, so the entry is still recorded. Try again.'
     }
   }
 

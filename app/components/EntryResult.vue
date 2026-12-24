@@ -89,6 +89,7 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
               <div v-else-if="sm.isFallback || sm.noBudget" class="border-t-2 border-sage-deep pt-3"><StatusChip :status="NO_BUDGET" /></div>
             </template>
             <p v-else class="whitespace-pre-line">{{ c.result.reply }}</p>
+            <p v-if="c.undoError" class="text-sm text-tomato-text" role="alert">{{ c.undoError }}</p>
             <UButton v-if="c.result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" @click="c.undo()">Undo</UButton>
           </section>
         </div>

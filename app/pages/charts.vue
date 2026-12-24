@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
 const { year, changeYear } = useYear()
-const [{ data: ent }, { data: bk }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
+const [{ data: ent, error: entryError }, { data: bk, error: bucketError }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
 const asTable = ref(false)
 
 const SERIES = ['var(--color-chart-cycling)', 'var(--color-chart-photography)']
@@ -36,7 +36,9 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
       </div>
     </div>
 
-    <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
+    <p v-if="entryError || bucketError" class="mt-4 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the charts. Reload to try again.</p>
+
+    <div v-if="ent" class="mt-6 grid items-start gap-6 lg:grid-cols-2">
       <section v-for="c in charts" :key="c.id" class="sticker-card p-6">
         <h2 class="text-2xl">{{ c.name }} by subcategory</h2>
         <p class="flex items-center gap-2 text-sm text-moss"><span class="inline-block size-3 rounded-sm border-2 border-pine" :style="{ background: c.color }" />Net spending in {{ year }}</p>
@@ -52,7 +54,7 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
       </section>
     </div>
 
-    <section class="sticker-card mt-8 p-6">
+    <section v-if="bk" class="sticker-card mt-8 p-6">
       <h2 class="text-2xl">Year-by-year history</h2>
       <p class="text-sm text-moss">Budget against used, saved against target. Nothing carries across January 1.</p>
       <div class="mt-3 overflow-x-auto">
