@@ -15,4 +15,5 @@ Load your buckets once: `psql "$DATABASE_URL" -f scripts/seed-2026.local.sql`
 
 - Favicon and home screen icons (`public/favicon.png`, `apple-touch-icon.png`, `icon-*.png`) are the acorn. The favicon is transparent; home screen icons have a `#E8F2DF` background.
 - In-app art is the squirrel without its circle, `public/mascot.png`. `public/acorn.png` sits beside the app name.
+- Browsers cache fonts and images for 30 days (`infra/nginx.conf`), so give a replaced font, `mascot.png` or `acorn.png` a new file name.
 - When replacing an icon, bump its `?v=` in `nuxt.config.ts`, `public/site.webmanifest` and `public/sw.js` (and the manifest's own `?v=` in `nuxt.config.ts`).

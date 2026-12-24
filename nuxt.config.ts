@@ -46,7 +46,8 @@ export default defineNuxtConfig({
 
     routeRules: { '/history': { redirect: '/charts' } },
 
-    icon: { serverBundle: false, clientBundle: { scan: true } },
+    // .ts files too: status and type icons are named in shared/utils/status.ts and app/utils/display.ts
+    icon: { serverBundle: false, clientBundle: { scan: { globInclude: ['app/**/*.{vue,ts}', 'shared/**/*.ts'] } } },
     sourcemap: { client: false, server: false },
     devtools: { enabled: false },
     typescript: { strict: true },
