@@ -20,11 +20,12 @@ export default defineEventHandler(async (event) => {
   // one transaction, so nothing can be archived between the check and the insert
   const row = await useDB().transaction(async (tx) => {
     const { bucket, sub } = await checkEntryFits(body.data, tx)
-    if (bucket.archivedAt) throw badRequest('That bucket is archived.')
+    if (bucket.archivedAt) throw badRequest('That budget is archived.')
     if (sub?.archivedAt) throw badRequest('That subcategory is archived.')
     const [inserted] = await tx.insert(entries).values(body.data).returning({ id: entries.id })
     return inserted!
   })
   getLogger('entries').info('entries.created', { requestId: event.context.requestId, entryId: row.id, by: 'hand' })
+  event.waitUntil(alertsAfterEntry(body.data.bucketId))
   return { id: row.id }
 })

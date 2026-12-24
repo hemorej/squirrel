@@ -1,14 +1,13 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
-const year = ref(new Date().getFullYear())
-const { data: ent } = await useFetch('/api/entries', { query: { year } })
-const { data: bk } = await useFetch('/api/buckets')
+const { year, changeYear } = useYear()
+const [{ data: ent, error: entryError }, { data: bk, error: budgetError }] = await Promise.all([useFetch('/api/entries', { query: { year } }), useFetch('/api/buckets')])
 const asTable = ref(false)
 
 const SERIES = ['var(--color-chart-cycling)', 'var(--color-chart-photography)']
 const signed = (t: string, c: number) => (t === 'refund' || t === 'withdrawal' ? -c : c)
 
-// Net spending per subcategory, one chart per spend bucket
+// Net spending per subcategory, one chart per spend budget
 const charts = computed(() => (bk.value?.buckets ?? []).filter(b => b.kind === 'spend' && !b.isFallback && !b.archived).map((b, i) => {
   const subs = (ent.value?.subcategories ?? []).filter(s => s.bucketId === b.id)
   const items = subs.map(s => ({
@@ -21,7 +20,7 @@ const charts = computed(() => (bk.value?.buckets ?? []).filter(b => b.kind === '
   return { id: b.id, name: b.name, color: SERIES[i % SERIES.length]!, items, max: Math.max(1, ...items.map(x => x.cents)) }
 }))
 
-// Year-by-year: budget vs used per bucket, saved vs target
+// Year-by-year: amount vs used per budget, saved vs target
 const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallback && !b.archived).map(b => b.spend
   ? { id: b.id, name: b.name, kind: 'Spend', used: b.spend.spentCents, goal: b.spend.availableCents, goalLabel: 'Available', total: null as number | null }
   : { id: b.id, name: b.name, kind: 'Savings', used: b.savings?.progressCents ?? 0, goal: b.savings?.targetCents ?? 0, goalLabel: 'Target', total: b.savings?.totalCents ?? 0 }))
@@ -32,12 +31,14 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div><h1 class="text-4xl">Charts</h1><p class="text-moss">Where the money went, and how each year is going.</p></div>
       <div class="flex items-end gap-3">
-        <label class="text-sm font-extrabold uppercase tracking-wide text-moss">Year <input v-model.number="year" type="number" class="field mt-1 block w-24 text-base text-pine"></label>
+        <label class="text-sm font-extrabold uppercase tracking-wide text-moss">Year <input :value="year" type="number" @change="changeYear" class="field mt-1 block w-24 text-base text-pine"></label>
         <UButton variant="outline" size="lg" :icon="asTable ? 'i-heroicons-chart-bar' : 'i-heroicons-table-cells'" @click="asTable = !asTable">{{ asTable ? 'Show as chart' : 'Show as table' }}</UButton>
       </div>
     </div>
 
-    <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
+    <p v-if="entryError || budgetError" class="mt-4 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the charts. Reload to try again.</p>
+
+    <div v-if="ent" class="mt-6 grid items-start gap-6 lg:grid-cols-2">
       <section v-for="c in charts" :key="c.id" class="sticker-card p-6">
         <h2 class="text-2xl">{{ c.name }} by subcategory</h2>
         <p class="flex items-center gap-2 text-sm text-moss"><span class="inline-block size-3 rounded-sm border-2 border-pine" :style="{ background: c.color }" />Net spending in {{ year }}</p>
@@ -53,12 +54,12 @@ const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallba
       </section>
     </div>
 
-    <section class="sticker-card mt-8 p-6">
+    <section v-if="bk" class="sticker-card mt-8 p-6">
       <h2 class="text-2xl">Year-by-year history</h2>
       <p class="text-sm text-moss">Budget against used, saved against target. Nothing carries across January 1.</p>
       <div class="mt-3 overflow-x-auto">
         <table class="striped w-full text-left">
-          <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Bucket</th><th>Kind</th><th class="text-right">Budget / target</th><th class="text-right">Used / saved</th><th class="text-right">All-time saved</th></tr></thead>
+          <thead class="bg-oat text-xs font-extrabold uppercase tracking-wide text-moss"><tr><th>Budget</th><th>Kind</th><th class="text-right">Amount / target</th><th class="text-right">Used / saved</th><th class="text-right">All-time saved</th></tr></thead>
           <tbody>
             <tr v-for="h in history" :key="h.id" class="border-t-2 border-sage-deep">
               <td class="font-extrabold">{{ h.name }}</td><td>{{ h.kind }}</td>

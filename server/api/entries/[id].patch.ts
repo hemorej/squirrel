@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
     if (!before) throw createError({ statusCode: 404, statusMessage: 'That entry no longer exists.' })
     // an entry may stay in an archived bucket or subcategory, but none can be moved into one
     const { bucket, sub } = await checkEntryFits(values, tx)
-    if (bucket.archivedAt && bucket.id !== before.bucketId) throw badRequest('That bucket is archived.')
+    if (bucket.archivedAt && bucket.id !== before.bucketId) throw badRequest('That budget is archived.')
     if (sub?.archivedAt && sub.id !== before.subcategoryId) throw badRequest('That subcategory is archived.')
     await tx.update(entries).set({ ...values, updatedAt: new Date() }).where(live)
 

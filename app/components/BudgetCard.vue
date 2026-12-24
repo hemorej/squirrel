@@ -9,11 +9,11 @@ interface B {
   spend: { spentCents: number, availableCents: number, percent: number | null } | null
   savings: { progressCents: number, targetCents: number, totalCents: number, percent: number | null } | null
 }
-const props = defineProps<{ bucket: B, today: string, otherCents?: number }>()
+const props = defineProps<{ budget: B, today: string, otherCents?: number }>()
 
-const elapsed = computed(() => elapsedPercent(props.bucket.period ?? 'yearly', props.today))
-const sp = computed(() => props.bucket.spend)
-const sv = computed(() => props.bucket.savings)
+const elapsed = computed(() => elapsedPercent(props.budget.period ?? 'yearly', props.today))
+const sp = computed(() => props.budget.spend)
+const sv = computed(() => props.budget.savings)
 const status = computed(() => sp.value ? spendState(sp.value.percent, sp.value.spentCents, sp.value.availableCents)
   : sv.value ? savingsState(sv.value.progressCents, sv.value.targetCents, elapsed.value) : NO_BUDGET)
 const pace = computed(() => sp.value ? spendPace(sp.value.percent, elapsed.value) : null)
@@ -21,15 +21,15 @@ const over = computed(() => (sp.value ? sp.value.spentCents - sp.value.available
 const barPercent = computed(() => sp.value ? sp.value.percent : sv.value?.percent ?? 0)
 const left = computed(() => sp.value ? sp.value.availableCents - sp.value.spentCents : 0)
 const behind = computed(() => sv.value ? Math.round(sv.value.targetCents * elapsed.value / 100) - sv.value.progressCents : 0)
-const label = computed(() => `${props.bucket.name}, ${barPercent.value ?? 0}% used, ${status.value.label}`)
-const subs = computed(() => props.bucket.subcategories.filter(s => !s.archived))
+const label = computed(() => `${props.budget.name}, ${barPercent.value ?? 0}% used, ${status.value.label}`)
+const subs = computed(() => props.budget.subcategories.filter(s => !s.archived))
 </script>
 
 <template>
   <!-- Other: same card as the presets, just the amount (no budget) -->
-  <section v-if="bucket.isFallback" class="sticker-card p-6">
+  <section v-if="budget.isFallback" class="sticker-card p-6">
     <div class="flex items-baseline justify-between gap-2">
-      <h2 class="text-2xl">{{ bucket.name }}</h2>
+      <h2 class="text-2xl">{{ budget.name }}</h2>
       <span class="text-sm text-moss">No budget</span>
     </div>
     <p class="mt-3"><span class="num text-4xl">{{ dollars(otherCents ?? 0) }}</span> <span class="text-moss">spent this year</span></p>
@@ -37,13 +37,13 @@ const subs = computed(() => props.bucket.subcategories.filter(s => !s.archived))
 
   <section v-else class="sticker-card p-6">
     <div class="flex items-baseline justify-between gap-2">
-      <h2 class="text-2xl">{{ bucket.name }}</h2>
-      <span class="text-sm text-moss">{{ bucket.kind === 'savings' ? 'Yearly target' : `${bucket.period === 'monthly' ? 'Monthly' : 'Yearly'}` }} · {{ dollars(bucket.amountCents ?? 0) }}</span>
+      <h2 class="text-2xl">{{ budget.name }}</h2>
+      <span class="text-sm text-moss">{{ budget.kind === 'savings' ? 'Yearly target' : `${budget.period === 'monthly' ? 'Monthly' : 'Yearly'}` }} · {{ dollars(budget.amountCents ?? 0) }}</span>
     </div>
 
     <template v-if="sp">
       <p class="mt-3"><span class="num text-4xl">{{ dollars(sp.spentCents) }}</span> <span class="text-moss">of {{ dollars(sp.availableCents) }} used</span></p>
-      <BucketBar class="mt-3" :percent="barPercent" :overspent="status.overspent" :tone="status.tone" :pace="elapsed" :label="label" />
+      <BudgetBar class="mt-3" :percent="barPercent" :overspent="status.overspent" :tone="status.tone" :pace="elapsed" :label="label" />
       <div class="mt-3 flex flex-wrap gap-2">
         <StatusChip :status="status" />
         <StatusChip v-if="status.overspent" :status="{ label: `${dollars(over)} over`, icon: 'i-heroicons-exclamation-triangle', tone: 'tomato' }" />
@@ -51,15 +51,15 @@ const subs = computed(() => props.bucket.subcategories.filter(s => !s.archived))
       </div>
       <p class="mt-3 flex items-center gap-2 text-sm">
         <UIcon :name="status.overspent ? 'i-heroicons-exclamation-triangle' : 'i-heroicons-check-circle'" class="size-5 shrink-0" />
-        <span v-if="status.overspent">Overspent by {{ formatCents(over) }}. {{ Math.round(elapsed) }}% of the {{ bucket.period === 'monthly' ? 'month' : 'year' }} gone.</span>
-        <span v-else>{{ dollars(left) }} left. Used {{ sp.percent ?? 0 }}% with {{ Math.round(elapsed) }}% of the {{ bucket.period === 'monthly' ? 'month' : 'year' }} gone.</span>
+        <span v-if="status.overspent">Overspent by {{ formatCents(over) }}. {{ Math.round(elapsed) }}% of the {{ budget.period === 'monthly' ? 'month' : 'year' }} gone.</span>
+        <span v-else>{{ dollars(left) }} left. Used {{ sp.percent ?? 0 }}% with {{ Math.round(elapsed) }}% of the {{ budget.period === 'monthly' ? 'month' : 'year' }} gone.</span>
       </p>
-      <p class="mt-1 flex items-center gap-2 text-sm text-moss"><UIcon name="i-heroicons-clock" class="size-5 shrink-0" />{{ bucket.period === 'monthly' ? 'Unspent or overspent money carries forward within the year' : 'Resets Jan 1, nothing carries over' }}</p>
+      <p class="mt-1 flex items-center gap-2 text-sm text-moss"><UIcon name="i-heroicons-clock" class="size-5 shrink-0" />{{ budget.period === 'monthly' ? 'Unspent or overspent money carries forward within the year' : 'Resets Jan 1, nothing carries over' }}</p>
     </template>
 
     <template v-else-if="sv">
       <p class="mt-3"><span class="num text-4xl">{{ dollars(sv.progressCents) }}</span> <span class="text-moss">saved this year</span></p>
-      <BucketBar class="mt-3" :percent="barPercent" :tone="status.tone" :pace="elapsed" :label="label" />
+      <BudgetBar class="mt-3" :percent="barPercent" :tone="status.tone" :pace="elapsed" :label="label" />
       <div class="mt-3"><StatusChip :status="status" /></div>
       <p v-if="status.key === 'behind'" class="mt-3 flex items-center gap-2 text-sm"><UIcon name="i-heroicons-arrow-trending-down" class="size-5 shrink-0" />Behind pace by {{ dollars(behind) }}.</p>
       <p class="mt-1 flex items-center gap-2 text-sm"><UIcon name="i-heroicons-plus-circle" class="size-5 shrink-0" />{{ dollars(sv.totalCents) }} saved all time</p>

@@ -44,9 +44,11 @@ export default defineNuxtConfig({
         },
     },
 
-    routeRules: { '/history': { redirect: '/charts' } },
+    routeRules: { '/history': { redirect: '/charts' }, '/buckets': { redirect: '/budgets' } },
 
-    icon: { serverBundle: false, clientBundle: { scan: true } },
+    // Icons are served from here, never from the Iconify API. The server bundle also tells the module which collections exist,
+    // without which `i-heroicons-*` names do not resolve. .ts files are scanned too: status and type icons are named in shared/utils/status.ts and app/utils/display.ts
+    icon: { fallbackToApi: false, serverBundle: { collections: ['heroicons', 'lucide'] }, clientBundle: { scan: { globInclude: ['app/**/*.{vue,ts}', 'shared/**/*.ts'] } } },
     sourcemap: { client: false, server: false },
     devtools: { enabled: false },
     typescript: { strict: true },

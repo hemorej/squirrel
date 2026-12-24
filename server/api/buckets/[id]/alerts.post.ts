@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   if (!body.success) throw badRequest('Check the fields and try again.')
   const db = useDB()
   const [bucket] = await db.select().from(buckets).where(eq(buckets.id, bucketId))
-  if (!bucket || bucket.isFallback) throw badRequest('That bucket cannot have alerts.')
+  if (!bucket || bucket.isFallback) throw badRequest('That budget cannot have alerts.')
   const problem = alertRuleProblem(bucket.kind, body.data.kind, body.data.percent)
   if (problem) throw badRequest(problem)
   const [row] = await db.insert(alertRules).values({ bucketId, ...body.data }).onConflictDoNothing().returning({ id: alertRules.id })

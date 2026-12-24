@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   if (values.kind === 'savings' && values.period !== 'yearly') throw badRequest('Savings targets are yearly.')
   const db = useDB()
   const [taken] = await db.select({ id: buckets.id }).from(buckets).where(eq(buckets.name, values.name))
-  if (taken) throw createError({ statusCode: 409, statusMessage: 'A bucket with that name already exists.' })
+  if (taken) throw createError({ statusCode: 409, statusMessage: 'A budget with that name already exists.' })
 
   const id = await db.transaction(tx => createBucket(tx, values, amountCents))
   getLogger('buckets').info('buckets.created', { requestId: event.context.requestId, bucketId: id })

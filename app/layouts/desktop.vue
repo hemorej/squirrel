@@ -3,7 +3,7 @@ const { clear } = useUserSession()
 const nav = [
   { to: '/overview', label: 'Overview', icon: 'i-heroicons-squares-2x2' },
   { to: '/entries', label: 'Entries', icon: 'i-heroicons-list-bullet' },
-  { to: '/buckets', label: 'Buckets', icon: 'i-heroicons-archive-box' },
+  { to: '/budgets', label: 'Budgets', icon: 'i-heroicons-archive-box' },
   { to: '/merchants', label: 'Merchants', icon: 'i-heroicons-bookmark' },
   { to: '/charts', label: 'Charts', icon: 'i-heroicons-chart-bar' },
 ]
