@@ -36,7 +36,7 @@ Do these in order. Nothing here touches other apps on the droplet.
 ## What runs on its own
 
 The server process checks alerts when an entry is saved or edited, again at 09:00 Toronto time each day (pace and
-"behind" depend on the calendar), and sends the weekly summary on Sunday at 18:00. An alert counts as sent only once
+"behind" depend on the calendar), and sends the weekly summary on Sunday at 18:00 (or Monday from 09:00 if that was missed). An alert counts as sent only once
 a phone accepted it, so one that fires while alerts are off arrives when you turn them on.
 
 Lost access: the same command with `--revoke-all` removes all passkeys and sessions, and prints a new link.
