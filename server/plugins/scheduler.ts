@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { clockIn } from '../../shared/utils/alerts'
+import { weeklySummaryDue } from '../../shared/utils/weekly'
 import { useDB } from '../db'
 import { jobRuns } from '../db/schema'
 import { TIME_ZONE } from '../utils/ledger'
@@ -11,19 +12,20 @@ const RETRY_MS = 15 * 60_000
 
 // One server process runs everything (supervisord numprocs=1), so a timer replaces cron.
 // Pace and "behind" alerts depend on the calendar, not only on entries, so they are checked each morning.
-// Each job runs once per day from its hour on: it catches up if the server was down at that hour,
-// and the last run is kept in the database, so a restart does not repeat it.
+// Each job runs once from its hour on: daily alerts catch up later the same day, the weekly summary also on Monday.
+// The last run is kept in the database, so a restart does not repeat it.
 export default defineNitroPlugin(() => {
   if (import.meta.dev || import.meta.prerender) return
   const log = getLogger('scheduler')
   const lastAttempt = new Map<string, number>()
   let running = false
 
-  async function runOnce(name: string, today: string, job: () => Promise<unknown>) {
+  /** Runs the job unless it has already run on or after `due`. */
+  async function runOnce(name: string, today: string, due: string, job: () => Promise<unknown>) {
     if (Date.now() - (lastAttempt.get(name) ?? 0) < RETRY_MS) return
     const db = useDB()
     const [row] = await db.select().from(jobRuns).where(eq(jobRuns.name, name))
-    if (row && row.lastRunOn >= today) return
+    if (row && row.lastRunOn >= due) return
     lastAttempt.set(name, Date.now())
     try {
       await job()
@@ -41,10 +43,11 @@ export default defineNitroPlugin(() => {
     running = true
     const now = clockIn(TIME_ZONE)
     try {
-      if (now.hour >= 9) await runOnce('daily-alerts', now.date, () => evaluateAlerts())
-      if (now.sunday && now.hour >= 18) {
-        await runOnce('weekly-summary', now.date, async () => {
-          const { delivered, failed } = await sendPush(await weeklySummary())
+      if (now.hour >= 9) await runOnce('daily-alerts', now.date, now.date, () => evaluateAlerts())
+      const sunday = weeklySummaryDue(now.date, now.hour)
+      if (sunday) {
+        await runOnce('weekly-summary', now.date, sunday, async () => {
+          const { delivered, failed } = await sendPush(await weeklySummary(sunday))
           // having no devices is not a failure; every device refusing is
           if (!delivered && failed) throw new Error('weekly summary could not be delivered')
         })

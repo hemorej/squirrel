@@ -86,10 +86,9 @@ async function checkAlerts(onlyBucketId?: number) {
   if (undelivered) throw new Error(`${undelivered} alert(s) could not be delivered`)
 }
 
-/** One notification: every bucket's standing, and what the past week added to it. */
-export async function weeklySummary(): Promise<PushMessage> {
+/** One notification: every bucket's standing, and what the week ending on `today` added to it. */
+export async function weeklySummary(today = todayInToronto()): Promise<PushMessage> {
   const db = useDB()
-  const today = todayInToronto()
   const from = weekStart(today)
   const rows = await db.select().from(buckets).where(and(isNull(buckets.archivedAt), eq(buckets.isFallback, false))).orderBy(buckets.id)
   // a week can straddle New Year, so read it by date rather than from the bucket's year

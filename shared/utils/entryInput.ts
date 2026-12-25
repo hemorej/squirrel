@@ -6,5 +6,9 @@ export function parseDollars(input: string): number | null {
   return cents > 0 ? cents : null
 }
 
+/** Like parseDollars, but a typed zero is a valid budget or target. A blank field is not zero. */
+export const parseBudgetDollars = (input: string): number | null =>
+  /^0+(\.0{1,2})?$/.test(input.replace(/[$,\s]/g, '')) ? 0 : parseDollars(input)
+
 export const typesFor = (kind: 'spend' | 'savings') =>
   kind === 'savings' ? ['contribution', 'withdrawal'] as const : ['expense', 'refund'] as const

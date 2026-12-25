@@ -59,3 +59,5 @@ Already fixed. Check that a change does not bring one back.
 - The rate limiter cleared every count when it tracked many keys: never reset limits early.
 - Icons were missing or fetched from a third party: names built in `.ts` files must be bundled.
 - The deploy broke when a CI tool version floated: keep deploy tooling pinned.
+- A blank budget amount was saved as $0: an empty or unreadable field is rejected, never read as zero.
+- A weekly summary missed on Sunday evening was skipped until the next week: scheduled jobs need a catch-up.
