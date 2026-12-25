@@ -12,6 +12,17 @@ export function daysBefore(on: string, days: number): string {
 export const weekStart = (today: string) => daysBefore(today, 6)
 
 /**
+ * The Sunday whose summary should have gone out by now, or null if none is due. It is due from Sunday 18:00,
+ * and if that was missed, on Monday from 09:00.
+ */
+export function weeklySummaryDue(date: string, hour: number): string | null {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
+  if (weekday === 0 && hour >= 18) return date
+  if (weekday === 1 && hour >= 9) return daysBefore(date, 1)
+  return null
+}
+
+/**
  * What one bucket took in over the week: the net amount in cents (refunds and withdrawals count against it),
  * or null when nothing was added, so the notification can say so instead of showing $0.
  */

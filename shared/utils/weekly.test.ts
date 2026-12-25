@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysBefore, weekNet, weekPhrase, weekStart, weekSummaryBody } from './weekly.ts'
+import { daysBefore, weekNet, weekPhrase, weekStart, weekSummaryBody, weeklySummaryDue } from './weekly.ts'
 
 const e = (type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn: string) => ({ type, amountCents, occurredOn })
 
@@ -45,4 +45,13 @@ test('a week of only refunds or withdrawals is not shown as a negative spend', (
 test('activity outside the listed buckets is not reported as an empty week', () => {
   const body = weekSummaryBody([b(1, 'Food')], [ea(99, 'expense', 4000)], '2026-12-14', '2026-12-20')
   assert.equal(body, "This week's activity was outside these budgets.\nFood: $10.00 of $100.00 used · nothing new")
+})
+
+test('a summary missed on Sunday evening is still due on Monday, for the same week', () => {
+  assert.equal(weeklySummaryDue('2026-12-20', 17), null)
+  assert.equal(weeklySummaryDue('2026-12-20', 18), '2026-12-20')
+  assert.equal(weeklySummaryDue('2026-12-21', 8), null)
+  assert.equal(weeklySummaryDue('2026-12-21', 9), '2026-12-20')
+  assert.equal(weeklySummaryDue('2026-12-22', 9), null)
+  assert.equal(weeklySummaryDue('2024-01-01', 9), '2023-12-31')
 })

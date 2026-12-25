@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
-import { parseDollars } from '#shared/utils/entryInput'
+import { parseBudgetDollars, parseDollars } from '#shared/utils/entryInput'
 import { spendState } from '#shared/utils/status'
 import { alertKindLabel, alertKindsFor, type AlertKind } from '#shared/utils/alertRules'
 
@@ -39,10 +39,9 @@ async function attempt(action: () => Promise<string | void>) {
   }
 }
 const call = (url: string, method: 'POST' | 'PATCH' | 'PUT', body: object) => $fetch(url, { method, body })
-const cents = (text: string, allowZero = false) => (allowZero && /^[0\s.$]*$/.test(text) ? 0 : parseDollars(text))
 
 const addBudget = () => attempt(async () => {
-  const amountCents = cents(created.amount, true)
+  const amountCents = parseBudgetDollars(created.amount)
   if (amountCents === null) return 'Enter an amount such as 3100 or 19.99.'
   await call('/api/buckets', 'POST', {
     name: created.name, description: created.description || null, kind: created.kind,
@@ -53,7 +52,7 @@ const addBudget = () => attempt(async () => {
 })
 
 const saveAmount = (b: Budget) => attempt(async () => {
-  const amountCents = cents(amounts[b.id]!, true)
+  const amountCents = parseBudgetDollars(amounts[b.id]!)
   if (amountCents === null) return 'Enter an amount such as 3100 or 19.99.'
   const { effectiveFrom } = await call(`/api/buckets/${b.id}/allocation`, 'PUT', { amountCents }) as { effectiveFrom: string }
   amounts[b.id] = dollars(amountCents)
