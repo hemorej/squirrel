@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { elapsedPercent } from '#shared/utils/alerts'
 import { NO_BUDGET, savingsState, spendState } from '#shared/utils/status'
-import type { EntryComposer } from '~/composables/useEntryComposer'
+import type { EntryItem } from '~/composables/useEntryComposer'
 
-// What came back after sending a line of text: the busy, error, question, undo and "Stashed!" states.
+// What came back for one box of text: the busy, error, question, undo and "Stashed!" states.
 // `links` turns the budget and subcategory into links to the Budgets page, which only the desktop layout has.
-const props = defineProps<{ c: EntryComposer, links?: boolean }>()
+const props = defineProps<{ c: EntryItem, links?: boolean }>()
 const c = props.c
 
 const sm = computed(() => c.result?.summary)

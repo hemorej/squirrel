@@ -45,15 +45,11 @@ const attention = computed(() => {
     <p v-if="data" class="text-moss">Where every budget stands as of {{ shortDate(today) }}, {{ year }}</p>
     <p v-if="budgetError || entryError" class="mt-2 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the latest figures. Reload to try again.</p>
 
-    <form class="sticker-card mt-6 flex items-end gap-3 p-4" @submit.prevent="c.send()">
-      <label for="entry" class="sr-only">New entry</label>
-      <textarea
-        id="entry" v-model="c.text" rows="1" maxlength="500" :disabled="c.busy" placeholder="Log something: 20$ moineau cafe, dec 5"
-        class="field min-h-12 flex-1 resize-none py-2.5 text-[17px] leading-6" @keydown.enter.exact.prevent="c.send()"
-      />
-      <UButton type="submit" size="xl" :loading="c.busy" :disabled="c.busy || !c.text.trim()" class="h-12 w-24 justify-center">{{ c.busy ? 'Adding' : 'Add' }}</UButton>
+    <form class="sticker-card mt-6 p-4" @submit.prevent="c.send()">
+      <EntryBoxes :c="c" placeholder="Log something: 20$ moineau cafe, dec 5" enter-sends />
     </form>
-    <div v-if="c.busy || c.error || c.result" class="mt-4 max-w-xl" aria-live="polite"><EntryResult :c="c" links /></div>
+    <div v-if="c.boxes.length > 1" class="mt-3 flex items-end gap-2"><img src="/mascot.png" alt="" class="size-14"><AcornPile :count="c.boxes.length - 1" /></div>
+    <EntryResults :c="c" links class="mt-4 max-w-xl empty:hidden" aria-live="polite" />
 
     <div v-if="data" class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">
       <span class="font-bold">The year so far</span>

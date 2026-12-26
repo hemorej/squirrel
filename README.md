@@ -13,6 +13,12 @@ Load your budgets once: `psql "$DATABASE_URL" -f scripts/seed-2026.local.sql`
 
 The app calls a budget what the database and API call a *bucket*.
 
+## Logging entries
+
+Each box takes one item: a message becomes at most one entry. The `+` button adds boxes, up to five, which are sent
+together, each as its own message (and its own call against the daily cap). Recorded boxes clear; one that fails or
+gets a question stays. On desktop, Enter sends them all.
+
 ## Artwork
 
 - Favicon and home screen icons (`public/favicon.png`, `apple-touch-icon.png`, `icon-*.png`) are the acorn. The favicon is transparent; home screen icons have a `#E8F2DF` background.
