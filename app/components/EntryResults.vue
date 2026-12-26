@@ -12,7 +12,7 @@ const named = computed(() => props.c.boxes.length + props.c.done.length > 1)
 
 <template>
   <div class="flex flex-col gap-4">
-    <EntryResult v-if="sending" :c="sending" />
+    <EntryResult v-if="sending" :key="sending.key" :c="sending" />
     <div v-for="item in waiting" :key="item.key" class="flex flex-col gap-1">
       <p v-if="named" class="truncate text-sm text-moss">“{{ item.sentText }}”</p>
       <EntryResult :c="item" :links="links" />
