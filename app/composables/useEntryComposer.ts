@@ -21,6 +21,8 @@ export interface EntryItem {
   undoing: boolean
   undone: boolean
   undoError: string
+  /** The figures could not be read again, so they may be out of date. */
+  stale: boolean
   // the answer to "create this category?"
   categoryName: string
   answerError: string
@@ -57,6 +59,7 @@ export function useEntryComposer() {
       undoing: false,
       undone: false,
       undoError: '',
+      stale: false,
       categoryName: '',
       answerError: '',
       send,
@@ -165,12 +168,16 @@ export function useEntryComposer() {
 
   /** Cards recorded side by side can show totals from before the others landed, so read them again. */
   async function refreshCards() {
-    const stale = c.done.filter(i => !i.undone && i.result?.entryId)
-    await Promise.all(stale.map(async (i) => {
+    const cards = c.done.filter(i => !i.undone && i.result?.entryId)
+    await Promise.all(cards.map(async (i) => {
       try {
         i.result!.summary = await $fetch(`/api/entries/${i.result!.entryId}/report`)
+        i.stale = false
       }
-      catch { /* the entry is recorded: keep the figures it came back with */ }
+      catch {
+        // the entry is recorded: keep the figures it came back with, and say so
+        i.stale = true
+      }
     }))
   }
 
