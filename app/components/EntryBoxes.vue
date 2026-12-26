@@ -25,7 +25,7 @@ const rows = computed(() => (props.c.boxes.length > 1 || props.enterSends ? 1 : 
         <textarea
           v-model="box.text" :rows="rows" maxlength="500" :disabled="box.busy" :autofocus="autofocus && i === 0"
           :aria-label="c.boxes.length > 1 ? `New entry ${i + 1}` : 'New entry'" :placeholder="i ? 'Another one…' : placeholder"
-          class="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[17px] leading-6 outline-none disabled:opacity-60"
+          class="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[17px] leading-6 placeholder:truncate focus-visible:!outline-none disabled:opacity-60"
           @keydown.enter="enter"
         />
         <button

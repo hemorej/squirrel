@@ -48,7 +48,6 @@ const attention = computed(() => {
     <form class="sticker-card mt-6 p-4" @submit.prevent="c.send()">
       <EntryBoxes :c="c" placeholder="Log something: 20$ moineau cafe, dec 5" enter-sends />
     </form>
-    <div v-if="c.boxes.length > 1" class="mt-3 flex items-end gap-2"><img src="/mascot.png" alt="" class="size-14"><AcornPile :count="c.boxes.length - 1" /></div>
     <EntryResults :c="c" links class="mt-4 max-w-xl empty:hidden" aria-live="polite" />
 
     <div v-if="data" class="sticker-card mt-6 flex flex-wrap items-center gap-4 px-5 py-3">

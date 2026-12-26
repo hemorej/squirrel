@@ -89,16 +89,9 @@ onMounted(() => {
 
       <EntryResults :c="c" />
 
-      <div v-if="quiet">
-        <div class="flex items-end gap-3">
-          <img src="/mascot.png" alt="" class="size-28 shrink-0">
-          <p class="pb-4 font-display text-xl text-moss">{{ quip }}</p>
-        </div>
-        <AcornPile v-if="c.boxes.length > 1" :count="c.boxes.length - 1" class="pl-2" />
-      </div>
-      <div v-else-if="c.boxes.length > 1" class="flex items-end gap-2">
-        <img src="/mascot.png" alt="" class="size-14 shrink-0">
-        <AcornPile :count="c.boxes.length - 1" />
+      <div v-if="quiet" class="flex items-end gap-3">
+        <img src="/mascot.png" alt="" class="size-28 shrink-0">
+        <p class="pb-4 font-display text-xl text-moss">{{ quip }}</p>
       </div>
 
       <p v-if="push.state.value === 'needs-install'" class="text-sm text-moss">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
