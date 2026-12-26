@@ -34,10 +34,13 @@ const rows = computed(() => (props.c.boxes.length > 1 || props.enterSends ? 1 : 
         ><UIcon name="i-heroicons-x-mark" class="size-5" /></button>
       </li>
     </ul>
-    <UButton
-      type="button" size="xl" variant="outline" icon="i-heroicons-plus" :disabled="!c.canAdd" class="h-12 w-12 justify-center"
-      :aria-label="c.canAdd ? 'Add another entry' : `${MAX_BOXES} entries at most`" @click="add"
-    />
-    <UButton type="submit" size="xl" :loading="c.busy" :disabled="!c.canSend" class="h-12 w-20 justify-center">{{ c.busy ? '' : 'Add' }}<span v-if="c.busy" class="sr-only">Adding</span></UButton>
+    <div class="relative shrink-0">
+      <UButton type="submit" size="xl" :loading="c.busy" :disabled="!c.canSend" class="h-12 w-20 justify-center">{{ c.busy ? '' : 'Add' }}<span v-if="c.busy" class="sr-only">Adding</span></UButton>
+      <!-- a small badge riding the Add button's corner -->
+      <UButton
+        type="button" size="sm" variant="outline" icon="i-heroicons-plus" :disabled="!c.canAdd" class="absolute -right-2 -top-5 size-8 justify-center !p-0"
+        :aria-label="c.canAdd ? 'Add another entry' : `${MAX_BOXES} entries at most`" @click="add"
+      />
+    </div>
   </div>
 </template>
