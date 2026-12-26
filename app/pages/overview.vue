@@ -45,7 +45,7 @@ const attention = computed(() => {
     <p v-if="data" class="text-moss">Where every budget stands as of {{ shortDate(today) }}, {{ year }}</p>
     <p v-if="budgetError || entryError" class="mt-2 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the latest figures. Reload to try again.</p>
 
-    <form class="sticker-card mt-6 p-4" @submit.prevent="c.send()">
+    <form class="sticker-card mt-6 rounded-[18px] p-6 shadow-[0_5px_0_var(--color-pine-500)]" @submit.prevent="c.send()">
       <EntryBoxes :c="c" placeholder="Log something: 20$ moineau cafe, dec 5" enter-sends />
     </form>
     <EntryResults :c="c" links class="mt-4 max-w-xl empty:hidden" aria-live="polite" />
