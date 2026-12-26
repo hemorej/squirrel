@@ -48,6 +48,7 @@ export default defineEventHandler(async (event) => {
       // no budget yet, so no alerts: they would call the first entry "over budget"
       bucketId = same?.id ?? await createBucket(tx, { name: wanted, description: null, kind: 'spend', period: 'monthly' }, 0, { alerts: false })
       created = !same
+      if (created) await tx.update(messages).set({ proposal: { ...proposal, created } }).where(eq(messages.id, message.id))
     }
     const [row] = await tx.insert(entries).values({
       bucketId, messageId: message.id, type: proposal.type, amountCents: proposal.amountCents,
@@ -65,10 +66,8 @@ export default defineEventHandler(async (event) => {
 
   getLogger('messages').info('messages.resolved', { requestId: event.context.requestId, messageId: message.id, entryId, choice, created })
   const report = await safeReport(entryId)
-  // a brand new bucket has no budget, so showing it as "overspent" would only be noise
-  const summary = report && created ? { ...report.summary, spend: null, noBudget: true } : report?.summary ?? null
-  const reply = report && created ? report.reply.split('\n')[0]! : report?.reply ?? 'Recorded.'
+  const reply = report?.reply ?? 'Recorded.'
   await db.update(messages).set({ reply }).where(eq(messages.id, message.id)).catch(() => {})
   if (!created) event.waitUntil(alertsAfterEntry(bucketId))
-  return { status: 'recorded' as const, reply, entryId, summary }
+  return { status: 'recorded' as const, reply, entryId, summary: report?.summary ?? null }
 })

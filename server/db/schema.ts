@@ -66,6 +66,8 @@ export interface Proposal {
   merchant: string | null
   note: string | null
   category: string
+  /** Set once answered, if the entry got a new bucket. */
+  created?: boolean
 }
 
 export const messages = pgTable('messages', {

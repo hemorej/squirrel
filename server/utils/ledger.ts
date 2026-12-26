@@ -1,6 +1,6 @@
 import { and, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { useDB } from '../db'
-import { allocations, buckets, entries, merchantRules, subcategories } from '../db/schema'
+import { allocations, buckets, entries, merchantRules, messages, subcategories } from '../db/schema'
 import type { ParserContext } from '../parser/rules'
 
 export const TIME_ZONE = 'America/Toronto'
@@ -68,18 +68,19 @@ export async function loadBucketYear(bucket: { id: number, kind: 'spend' | 'savi
 /** What was recorded and where the bucket now stands: one line for the reply, and the parts for the phone's "Stashed" card. */
 export async function entryReport(entryId: number) {
   const db = useDB()
-  const [row] = await db.select({ entry: entries, bucket: buckets, sub: subcategories.name }).from(entries)
+  const [row] = await db.select({ entry: entries, bucket: buckets, sub: subcategories.name, proposal: messages.proposal }).from(entries)
     .innerJoin(buckets, eq(entries.bucketId, buckets.id))
     .leftJoin(subcategories, eq(entries.subcategoryId, subcategories.id))
+    .leftJoin(messages, eq(entries.messageId, messages.id))
     .where(eq(entries.id, entryId))
-  const { entry, bucket, sub } = row!
+  const { entry, bucket, sub, proposal } = row!
   const kind = { expense: '', refund: ' refund', contribution: ' added', withdrawal: ' withdrawn' }[entry.type]
   const what = `${formatCents(entry.amountCents)}${kind} → ${bucket.name}${sub ? ` / ${sub}` : ''}`
     + ` · ${entry.occurredOn}${entry.merchant ? ` · ${entry.merchant}` : ''}`
   const base = {
     type: entry.type, amountCents: entry.amountCents, merchant: entry.merchant, occurredOn: entry.occurredOn,
     bucketId: bucket.id, subcategoryId: entry.subcategoryId, bucket: bucket.name, subcategory: sub, kind: bucket.kind, period: bucket.period, isFallback: bucket.isFallback,
-    spend: null as null | ReturnType<typeof spendStatus>, savings: null as null | ReturnType<typeof savingsStatus>,
+    spend: null as null | ReturnType<typeof spendStatus>, savings: null as null | ReturnType<typeof savingsStatus>, noBudget: false,
   }
   if (bucket.isFallback) return { reply: what, summary: base }
 
@@ -92,6 +93,8 @@ export async function entryReport(entryId: number) {
       summary: { ...base, savings: s },
     }
   }
+  // the entry that created its bucket: until a budget is set, showing it as "overspent" would only be noise
+  if (proposal?.created && amounts.every(a => a.amountCents === 0)) return { reply: what, summary: { ...base, noBudget: true } }
   const s = spendStatus(bucket.period!, bucket.startsOn, amounts, history, entry.occurredOn)
   const label = entry.occurredOn.slice(0, bucket.period === 'yearly' ? 4 : 7)
   return {

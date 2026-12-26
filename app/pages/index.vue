@@ -1,15 +1,20 @@
 <script setup lang="ts">
-const { clear } = useUserSession()
+const signOut = useSignOut()
 const push = usePush()
 
 const c = useEntryComposer()
+// nothing sent, waiting or recorded: the mascot has room to chat
+const quiet = computed(() => !c.done.length && c.boxes.every(b => !b.busy && !b.error && !b.result))
 
-async function signOut() {
-  await clear()
-  await navigateTo('/login')
-}
-
-
+// The composer grows with its boxes, so leave that much room under the results.
+const form = ref<HTMLFormElement>()
+const formHeight = ref(0)
+onMounted(() => {
+  const observer = new ResizeObserver(() => { formHeight.value = form.value?.offsetHeight ?? 0 })
+  // the keyboard changes only the form's padding, which the default content box leaves out
+  observer.observe(form.value!, { box: 'border-box' })
+  onBeforeUnmount(() => observer.disconnect())
+})
 
 // Little messages beside the mascot while the box is empty. A new one is picked on load and after each stash.
 const quips = [
@@ -40,10 +45,12 @@ watch(() => c.recorded, pickQuip)
 
 // On desktop the Overview is home, and it has the same entry box.
 // The .phone-only class hides this page on desktop until the redirect happens, so keep their media queries in step.
+// Someone who chooses to stay, to keep unsent entries, must still see the page.
+const stayed = ref(false)
 onMounted(() => {
   const wide = matchMedia('(min-width: 768px)')
-  const redirect = () => {
-    if (wide.matches && !matchMedia('(display-mode: standalone)').matches) navigateTo('/overview', { replace: true })
+  const redirect = async () => {
+    if (wide.matches && !matchMedia('(display-mode: standalone)').matches) stayed.value = !!(await navigateTo('/overview', { replace: true }))
   }
   redirect()
   wide.addEventListener('change', redirect)
@@ -63,7 +70,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="phone-only mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-44 pt-[max(1.5rem,env(safe-area-inset-top))]">
+  <main :class="{ 'phone-only': !stayed }" class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-44 pt-[max(1.5rem,env(safe-area-inset-top))]" :style="formHeight ? { paddingBottom: `${formHeight + 16}px` } : undefined">
     <header class="flex items-center justify-between">
       <div class="flex items-center gap-2"><img src="/acorn.png" alt="" class="size-8"><h1 class="text-3xl">Squirrel</h1></div>
       <button type="button" class="min-h-11 font-extrabold underline" @click="signOut">Sign out</button>
@@ -71,14 +78,14 @@ onMounted(() => {
 
     <div class="mt-auto flex flex-col gap-4 pt-8" aria-live="polite">
       <!-- One-time alerts card -->
-      <section v-if="push.state.value === 'off' && !c.result && !c.busy && !c.error" class="sticker-card flex flex-col items-center gap-3 p-4 text-center">
+      <section v-if="push.state.value === 'off' && quiet" class="sticker-card flex flex-col items-center gap-3 p-4 text-center">
         <p class="font-display text-xl">Want a nudge when a budget runs low?</p>
         <UButton icon="i-heroicons-bell" size="xl" @click="push.enable()">Enable alerts</UButton>
       </section>
 
-      <EntryResult :c="c" />
+      <EntryResults :c="c" />
 
-      <div v-if="!c.busy && !c.error && !c.result" class="flex items-end gap-3">
+      <div v-if="quiet" class="flex items-end gap-3">
         <img src="/mascot.png" alt="" class="size-28 shrink-0">
         <p class="pb-4 font-display text-xl text-moss">{{ quip }}</p>
       </div>
@@ -89,13 +96,8 @@ onMounted(() => {
     </div>
 
     <!-- Composer pinned to the bottom, above the keyboard -->
-    <form class="fixed inset-x-0 z-10 mx-auto flex max-w-md items-end gap-3 bg-sage px-5 pt-3" :style="{ bottom: `${keyboard}px`, paddingBottom: keyboard ? '0.75rem' : 'max(5rem, calc(env(safe-area-inset-bottom) + 2rem))' }" @submit.prevent="c.send()">
-      <label for="entry" class="sr-only">New entry</label>
-      <textarea
-        id="entry" v-model="c.text" rows="2" maxlength="500" :disabled="c.busy" placeholder="20$ moineau cafe, dec 5" autofocus
-        class="field max-h-28 min-h-16 flex-1 resize-none text-[17px] leading-6"
-      />
-      <UButton type="submit" size="xl" :loading="c.busy" :disabled="c.busy || !c.text.trim()" class="h-16 w-24 justify-center">{{ c.busy ? 'Adding' : 'Add' }}</UButton>
+    <form ref="form" class="fixed inset-x-0 z-10 mx-auto max-w-md bg-sage px-5 pt-3" :style="{ bottom: `${keyboard}px`, paddingBottom: keyboard ? '0.75rem' : 'max(5rem, calc(env(safe-area-inset-bottom) + 2rem))' }" @submit.prevent="c.send()">
+      <EntryBoxes :c="c" placeholder="20$ moineau cafe, dec 5" autofocus />
     </form>
   </main>
 </template>

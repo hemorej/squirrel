@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { elapsedPercent } from '#shared/utils/alerts'
 import { NO_BUDGET, savingsState, spendState } from '#shared/utils/status'
-import type { EntryComposer } from '~/composables/useEntryComposer'
+import type { EntryItem } from '~/composables/useEntryComposer'
 
-// What came back after sending a line of text: the busy, error, question, undo and "Stashed!" states.
+// What came back for one box of text: the busy, error, question, undo and "Stashed!" states.
 // `links` turns the budget and subcategory into links to the Budgets page, which only the desktop layout has.
-const props = defineProps<{ c: EntryComposer, links?: boolean }>()
+const props = defineProps<{ c: EntryItem, links?: boolean }>()
 const c = props.c
 
 const sm = computed(() => c.result?.summary)
@@ -89,8 +89,9 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
               <div v-else-if="sm.isFallback || sm.noBudget" class="border-t-2 border-sage-deep pt-3"><StatusChip :status="NO_BUDGET" /></div>
             </template>
             <p v-else class="whitespace-pre-line">{{ c.result.reply }}</p>
+            <p v-if="c.stale && !sm?.isFallback && !sm?.noBudget" class="flex items-center gap-1 text-sm text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5 shrink-0" />Could not refresh these figures, so they may be out of date.</p>
             <p v-if="c.undoError" class="text-sm text-tomato-text" role="alert">{{ c.undoError }}</p>
-            <UButton v-if="c.result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" @click="c.undo()">Undo</UButton>
+            <UButton v-if="c.result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" :disabled="c.undoing" @click="c.undo()">Undo</UButton>
           </section>
         </div>
   </div>

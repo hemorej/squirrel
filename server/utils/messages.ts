@@ -17,9 +17,9 @@ export async function safeReport(entryId: number) {
 export async function recordedReply(done: typeof messages.$inferSelect) {
   const [entry] = await useDB().select().from(entries).where(eq(entries.messageId, done.id))
   const live = entry && !entry.deletedAt ? entry.id : null
-  // the reply may be missing if the first attempt failed right after recording
-  const report = live && !done.reply ? await safeReport(live) : null
-  return { status: 'recorded' as const, reply: done.reply ?? report?.reply ?? 'Recorded.', entryId: live, summary: report?.summary ?? null }
+  // the stored reply has the figures from back then, so report the current ones
+  const report = live ? await safeReport(live) : null
+  return { status: 'recorded' as const, reply: report?.reply ?? done.reply ?? 'Recorded.', entryId: live, summary: report?.summary ?? null }
 }
 
 export const proposalQuestion = (category: string) =>
