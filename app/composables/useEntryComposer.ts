@@ -185,7 +185,8 @@ export function useEntryComposer() {
   async function send() {
     if (!canSend.value) return
     // a new batch clears the old cards; fixing a box left over from a batch keeps them, and their Undo
-    if (!c.boxes.some(b => b.error || b.result)) c.done = []
+    // a card whose undo is still running also stays, so a failure is seen
+    if (!c.boxes.some(b => b.error || b.result)) c.done = c.done.filter(i => i.undoing)
     const batch = c.boxes.filter(sendable)
     await Promise.all(batch.map(b => b.send()))
     if (c.done.length > 1) await refreshCards()
