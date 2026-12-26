@@ -90,7 +90,7 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
             </template>
             <p v-else class="whitespace-pre-line">{{ c.result.reply }}</p>
             <p v-if="c.undoError" class="text-sm text-tomato-text" role="alert">{{ c.undoError }}</p>
-            <UButton v-if="c.result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" @click="c.undo()">Undo</UButton>
+            <UButton v-if="c.result.entryId" variant="outline" size="xl" icon="i-heroicons-arrow-uturn-left" class="min-h-15 justify-center" :disabled="c.undoing" @click="c.undo()">Undo</UButton>
           </section>
         </div>
   </div>

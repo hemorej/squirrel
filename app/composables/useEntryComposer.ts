@@ -18,6 +18,7 @@ export interface EntryItem {
   busy: boolean
   error: string
   result: ComposerResult | null
+  undoing: boolean
   undone: boolean
   undoError: string
   // the answer to "create this category?"
@@ -53,6 +54,7 @@ export function useEntryComposer() {
       busy: false,
       error: '',
       result: null as ComposerResult | null,
+      undoing: false,
       undone: false,
       undoError: '',
       categoryName: '',
@@ -107,18 +109,23 @@ export function useEntryComposer() {
 
     async function undo() {
       const id = item.result?.entryId
-      if (!id) return
+      // a second tap would put the text back twice, and both copies would be recorded
+      if (!id || item.undoing || item.undone) return
       item.undoError = ''
       if (!spareBox() && c.boxes.length >= MAX_BOXES) {
         item.undoError = 'Clear a box first, so the text has somewhere to go. The entry is still recorded.'
         return
       }
+      item.undoing = true
       try {
         await $fetch(`/api/entries/${id}`, { method: 'DELETE' })
       }
       catch {
         item.undoError = 'Undo failed, so the entry is still recorded. Try again.'
         return
+      }
+      finally {
+        item.undoing = false
       }
       item.undone = true
       // Undo puts the original text back in a box, without overwriting anything typed
