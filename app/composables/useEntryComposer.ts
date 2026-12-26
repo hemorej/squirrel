@@ -179,6 +179,8 @@ export function useEntryComposer() {
   const sendable = (b: EntryItem) => !!b.text.trim() && !(b.result && b.text.trim() === b.sentText)
 
   const busy = computed(() => c.boxes.some(b => b.busy))
+  // once everything has settled: a batch, a "Try again" or an answered question
+  watch(busy, (now) => { if (!now && c.done.length > 1) refreshCards() })
   const canSend = computed(() => !busy.value && c.boxes.some(sendable))
   const canAdd = computed(() => c.boxes.length < MAX_BOXES)
 
@@ -189,7 +191,6 @@ export function useEntryComposer() {
     if (!c.boxes.some(b => b.error || b.result)) c.done = c.done.filter(i => i.undoing)
     const batch = c.boxes.filter(sendable)
     await Promise.all(batch.map(b => b.send()))
-    if (c.done.length > 1) await refreshCards()
   }
 
   function add() {
