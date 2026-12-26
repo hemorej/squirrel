@@ -11,7 +11,8 @@ const form = ref<HTMLFormElement>()
 const formHeight = ref(0)
 onMounted(() => {
   const observer = new ResizeObserver(() => { formHeight.value = form.value?.offsetHeight ?? 0 })
-  observer.observe(form.value!)
+  // the keyboard changes only the form's padding, which the default content box leaves out
+  observer.observe(form.value!, { box: 'border-box' })
   onBeforeUnmount(() => observer.disconnect())
 })
 
