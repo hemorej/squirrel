@@ -23,8 +23,8 @@ function enter(event: KeyboardEvent) {
   event.preventDefault()
   props.c.send()
 }
-// one box on a phone shows two lines
-const tall = computed(() => props.c.boxes.length === 1 && !props.enterSends)
+// on a phone a normal message wraps, so every box shows two lines and the amount stays in sight
+const tall = computed(() => !props.enterSends)
 </script>
 
 <template>
