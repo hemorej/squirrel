@@ -165,8 +165,7 @@ export function useEntryComposer() {
 
   /** Cards recorded side by side can show totals from before the others landed, so read them again. */
   async function refreshCards() {
-    // a budget just created from a question has none set yet, and its card says so
-    const stale = c.done.filter(i => !i.undone && i.result?.entryId && i.result.summary && !i.result.summary.noBudget)
+    const stale = c.done.filter(i => !i.undone && i.result?.entryId)
     await Promise.all(stale.map(async (i) => {
       try {
         i.result!.summary = await $fetch(`/api/entries/${i.result!.entryId}/report`)
