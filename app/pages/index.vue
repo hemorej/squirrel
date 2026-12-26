@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { clear } = useUserSession()
+const signOut = useSignOut()
 const push = usePush()
 
 const c = useEntryComposer()
@@ -14,13 +14,6 @@ onMounted(() => {
   observer.observe(form.value!)
   onBeforeUnmount(() => observer.disconnect())
 })
-
-async function signOut() {
-  await clear()
-  await navigateTo('/login')
-}
-
-
 
 // Little messages beside the mascot while the box is empty. A new one is picked on load and after each stash.
 const quips = [
@@ -51,10 +44,12 @@ watch(() => c.recorded, pickQuip)
 
 // On desktop the Overview is home, and it has the same entry box.
 // The .phone-only class hides this page on desktop until the redirect happens, so keep their media queries in step.
+// Someone who chooses to stay, to keep unsent entries, must still see the page.
+const stayed = ref(false)
 onMounted(() => {
   const wide = matchMedia('(min-width: 768px)')
-  const redirect = () => {
-    if (wide.matches && !matchMedia('(display-mode: standalone)').matches) navigateTo('/overview', { replace: true })
+  const redirect = async () => {
+    if (wide.matches && !matchMedia('(display-mode: standalone)').matches) stayed.value = !!(await navigateTo('/overview', { replace: true }))
   }
   redirect()
   wide.addEventListener('change', redirect)
@@ -74,7 +69,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="phone-only mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-44 pt-[max(1.5rem,env(safe-area-inset-top))]" :style="formHeight ? { paddingBottom: `${formHeight + 16}px` } : undefined">
+  <main :class="{ 'phone-only': !stayed }" class="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-44 pt-[max(1.5rem,env(safe-area-inset-top))]" :style="formHeight ? { paddingBottom: `${formHeight + 16}px` } : undefined">
     <header class="flex items-center justify-between">
       <div class="flex items-center gap-2"><img src="/acorn.png" alt="" class="size-8"><h1 class="text-3xl">Squirrel</h1></div>
       <button type="button" class="min-h-11 font-extrabold underline" @click="signOut">Sign out</button>

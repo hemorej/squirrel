@@ -201,6 +201,9 @@ export function useEntryComposer() {
     if (c.boxes.length > 1) c.boxes = c.boxes.filter(b => b.key !== key)
   }
 
+  // a box emptied after an error or a request for detail has nothing left to lose
+  useLeaveGuard(() => c.boxes.some(b => !!b.text.trim() || b.busy || b.result?.status === 'propose') || c.done.some(i => i.undoing))
+
   c.boxes.push(newItem())
   return reactive(Object.assign(c, { send, add, remove, busy, canSend, canAdd }))
 }

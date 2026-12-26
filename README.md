@@ -17,7 +17,7 @@ The app calls a budget what the database and API call a *bucket*.
 
 Each box takes one item: a message becomes at most one entry. The `+` button adds boxes, up to five, which are sent
 together, each as its own message (and its own call against the daily cap). Recorded boxes clear; one that fails or
-gets a question stays. On desktop, Enter sends them all.
+gets a question stays. On desktop, Enter sends them all. Leaving the page with something unrecorded asks first.
 
 ## Artwork
 
