@@ -1,8 +1,8 @@
-// Bucket status words, icons and tones (design handoff: docs/02, 05, 06). Pure, so it can be tested.
+// Bucket status words, icons and tones. Pure, so it can be tested.
 export type Tone = 'leaf' | 'pumpkin' | 'tomato' | 'lake' | 'neutral'
 export interface Status { key: string, label: string, icon: string, tone: Tone, overspent: boolean }
 
-/** Pace-warning margin in percentage points (design suggests 10). */
+/** Pace-warning margin in percentage points. */
 export const PACE_MARGIN = 10
 
 const S = (key: string, label: string, icon: string, tone: Tone, overspent = false): Status => ({ key, label, icon, tone, overspent })

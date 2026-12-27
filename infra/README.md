@@ -3,7 +3,7 @@
 Runs on the shared droplet described in `~/Code/util/infra/`, set up like Sprocket.
 Port 8100, supervisor program `squirrel`, database `squirreldb`, site root `/home/forge/squirrel/`.
 
-## One-time setup (not done yet)
+## One-time setup
 
 Do these in order. Nothing here touches other apps on the droplet.
 
@@ -16,7 +16,7 @@ Do these in order. Nothing here touches other apps on the droplet.
    Keep the output out of chat and out of git. Generating new keys later makes every phone enable alerts again.
 5. **DO secret:** `doctl secrets create squirrel --region tor1 --value KEY=value ...` for every name in `secrets.list`
    (`PORT=8100`; `NUXT_APP_SECRET` from `openssl rand -base64 32`). Values must not contain a single quote.
-   Optional, not in `secrets.list`: `NUXT_VAPID_SUBJECT` if the site URL changes.
+   Optional, not in `secrets.list`: `NUXT_VAPID_SUBJECT` if the site URL changes, and `LOG_LEVEL` (default `info`).
 6. **GitHub:** a `production` Environment restricted to `main`, holding `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`,
    `DO_SECRETS_TOKEN`, and the variable `DEPLOY_HOST`. See `util/infra/deploy/README.md` for the forced-command key.
    Turn on secret scanning and push protection, and protect `main`.
@@ -31,7 +31,7 @@ Do these in order. Nothing here touches other apps on the droplet.
 12. **Budgets:** run `scripts/seed-2026.local.sql` once with `psql` (it is kept out of git because it holds
     your real amounts), or add them on the Budgets page.
 13. **Alerts on your iPhone:** open the site in Safari, Share, Add to Home Screen, open it from the Home Screen,
-    tap Enable alerts, then Send a test.
+    then tap Enable alerts.
 
 ## What runs on its own
 

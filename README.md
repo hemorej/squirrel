@@ -1,6 +1,6 @@
 # Squirrel
 
-Budget and savings-goal tracker fed by short typed messages. See `SPEC.md`; server setup in `infra/README.md`.
+Budget and savings-goal tracker fed by short typed messages. Server setup is in `infra/README.md`.
 
     pnpm install
     cp .env.example .env     # fill in

@@ -32,8 +32,7 @@ onMounted(() => {
   onBeforeUnmount(() => observer.disconnect())
 })
 
-// Little messages in the squirrel's speech bubble while the box is empty. A new one is picked on load and after each stash.
-// Little messages beside the mascot while the box is empty. A new one is picked on load and after each stash.
+// Little messages in the squirrel's speech bubble until something is sent. A new one is picked on load and after each stash or undo.
 const quips = [
   'Hello, friend! What did you stash today?',
   'Good to see you. Got any receipts?',

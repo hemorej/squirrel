@@ -1,4 +1,4 @@
-// Pure alert rules (SPEC.md section 2, "Alerts"). No database, no clock: callers pass everything in.
+// Pure alert rules. No database, no clock: callers pass everything in.
 export interface AlertRule { id: number, kind: 'threshold' | 'pace' | 'milestone' | 'behind', percent: number }
 
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()

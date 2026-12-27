@@ -5,7 +5,7 @@ import type { EntryItem } from '~/composables/useEntryComposer'
 
 // What came back for one box of text: the busy, error, question, undo and "Stashed!" states.
 // `compact` is the phone's tighter "Stashed!" card.
-// `links` turns the budget and subcategory into links to the Budgets page, which only the desktop layout has.
+// `links` turns the budget and subcategory into links to the Budgets page, which the phone view does not link to.
 const props = defineProps<{ c: EntryItem, links?: boolean, compact?: boolean }>()
 const c = props.c
 

@@ -20,7 +20,7 @@ const charts = computed(() => (bk.value?.buckets ?? []).filter(b => b.kind === '
   return { id: b.id, name: b.name, color: SERIES[i % SERIES.length]!, items, max: Math.max(1, ...items.map(x => x.cents)) }
 }))
 
-// Year-by-year: amount vs used per budget, saved vs target
+// The current period (month or year) per budget: amount vs used, saved vs target
 const history = computed(() => (bk.value?.buckets ?? []).filter(b => !b.isFallback && !b.archived).map(b => b.spend
   ? { id: b.id, name: b.name, kind: 'Spend', used: b.spend.spentCents, goal: b.spend.availableCents, goalLabel: 'Available', total: null as number | null }
   : { id: b.id, name: b.name, kind: 'Savings', used: b.savings?.progressCents ?? 0, goal: b.savings?.targetCents ?? 0, goalLabel: 'Target', total: b.savings?.totalCents ?? 0 }))

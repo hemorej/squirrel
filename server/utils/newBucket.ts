@@ -5,7 +5,7 @@ import { todayInToronto } from './ledger'
 
 type Tx = Parameters<Parameters<ReturnType<typeof useDB>['transaction']>[0]>[0]
 
-// The same starting alerts the first buckets got (SPEC.md section 3).
+// The same starting alerts the first buckets got.
 const defaultAlerts = {
   spend: [['threshold', 50], ['threshold', 80], ['threshold', 100], ['pace', 15]],
   savings: [['milestone', 50], ['milestone', 100], ['behind', 10]],

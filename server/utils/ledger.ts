@@ -65,7 +65,7 @@ export async function loadBucketYear(bucket: { id: number, kind: 'spend' | 'savi
   return { amounts, history, otherYearsCents: others.get(bucket.id) ?? 0 }
 }
 
-/** What was recorded and where the bucket now stands: one line for the reply, and the parts for the phone's "Stashed" card. */
+/** What was recorded and where the bucket now stands: one line for the reply, and the parts for the "Stashed" card. */
 export async function entryReport(entryId: number) {
   const db = useDB()
   const [row] = await db.select({ entry: entries, bucket: buckets, sub: subcategories.name, proposal: messages.proposal }).from(entries)
