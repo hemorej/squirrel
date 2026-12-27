@@ -4,8 +4,9 @@ import { NO_BUDGET, savingsState, spendState } from '#shared/utils/status'
 import type { EntryItem } from '~/composables/useEntryComposer'
 
 // What came back for one box of text: the busy, error, question, undo and "Stashed!" states.
-// `links` turns the budget and subcategory into links to the Budgets page, which only the desktop layout has.
-const props = defineProps<{ c: EntryItem, links?: boolean }>()
+// `compact` is the phone's tighter "Stashed!" card.
+// `links` turns the budget and subcategory into links to the Budgets page, which the phone view does not link to.
+const props = defineProps<{ c: EntryItem, links?: boolean, compact?: boolean }>()
 const c = props.c
 
 const sm = computed(() => c.result?.summary)
@@ -66,6 +67,33 @@ const label = computed(() => (sm.value && state.value ? `${sm.value.bucket}, ${b
         <div v-else-if="c.result?.status === 'clarify'" class="sticker-card flex items-start gap-3 p-4">
           <img src="/mascot.png" alt="" class="size-20 shrink-0">
           <p class="flex items-start gap-2 font-display text-xl text-lake-text"><UIcon name="i-heroicons-question-mark-circle" class="mt-1 size-5 shrink-0" /><span class="whitespace-pre-line">{{ c.result.reply }}</span></p>
+        </div>
+
+        <div v-else-if="c.result && compact">
+          <section class="sticker-card flex flex-col gap-2.5 px-4 pb-4 pt-3.5">
+            <div class="flex items-center justify-between gap-3">
+              <p class="flex items-center gap-2 font-display text-[22px]" :class="state?.overspent ? 'text-tomato-text' : 'text-leaf-text'"><UIcon :name="state?.overspent ? 'i-heroicons-exclamation-triangle' : 'i-heroicons-check-circle'" class="size-6" />Stashed!</p>
+              <img src="/mascot.png" alt="" class="size-[52px] shrink-0">
+            </div>
+            <template v-if="sm">
+              <p class="flex flex-wrap items-baseline gap-x-2.5"><span class="num text-[32px] leading-9">{{ signedAmount(sm.type, sm.amountCents) }}</span><span v-if="sm.merchant" class="min-w-0 break-words text-lg font-extrabold">{{ sm.merchant }}</span></p>
+              <p class="text-[15px] leading-5 text-moss">{{ shortDate(sm.occurredOn) }} · {{ sm.bucket }}<template v-if="sm.subcategory"> › {{ sm.subcategory }}</template> · {{ typeLabel[sm.type]?.label }}</p>
+              <div v-if="state && !sm.isFallback && !sm.noBudget" class="flex flex-col gap-2.5 border-t-2 border-sage-deep pt-3">
+                <div class="flex items-baseline justify-between gap-3 text-[15px]"><p class="font-extrabold">{{ usedLine }}</p><p class="text-moss">{{ sm.kind !== 'savings' && sm.period === 'monthly' ? 'Monthly' : 'Yearly' }}</p></div>
+                <BudgetBar class="!h-4" :percent="barPercent" :overspent="state.overspent" :tone="state.tone" :pace="elapsed" :label="label" />
+              </div>
+            </template>
+            <p v-else class="whitespace-pre-line">{{ c.result.reply }}</p>
+            <p v-if="c.stale && !sm?.isFallback && !sm?.noBudget" class="flex items-center gap-1 text-sm text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5 shrink-0" />Could not refresh these figures, so they may be out of date.</p>
+            <p v-if="c.undoError" class="text-sm text-tomato-text" role="alert">{{ c.undoError }}</p>
+            <div class="flex flex-wrap items-center justify-between gap-x-3">
+              <template v-if="sm">
+                <StatusChip v-if="sm.isFallback || sm.noBudget" :status="NO_BUDGET" />
+                <StatusChip v-else-if="state" :status="{ label: summaryLine, icon: state.icon, tone: state.tone }" />
+              </template>
+              <button v-if="c.result.entryId" type="button" class="ml-auto flex min-h-11 items-center gap-1.5 px-0.5 font-extrabold underline disabled:opacity-40" :disabled="c.undoing" @click="c.undo()"><UIcon name="i-heroicons-arrow-uturn-left" class="size-[18px]" />Undo</button>
+            </div>
+          </section>
         </div>
 
         <div v-else-if="c.result">

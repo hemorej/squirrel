@@ -1,6 +1,6 @@
 # Squirrel
 
-Budget and savings-goal tracker fed by short typed messages. See `SPEC.md`; server setup in `infra/README.md`.
+Budget and savings-goal tracker fed by short typed messages. Server setup is in `infra/README.md`.
 
     pnpm install
     cp .env.example .env     # fill in
@@ -14,6 +14,10 @@ Load your budgets once: `psql "$DATABASE_URL" -f scripts/seed-2026.local.sql`
 The app calls a budget what the database and API call a *bucket*.
 
 ## Logging entries
+
+Home (`/`) has two views, switched by a media query in `main.css`: the logging view below 1024px (phones either way up,
+iPads held upright) and in the installed app at any width, and the Overview elsewhere. Its figures load only when it shows.
+The other pages open at any width, but the logging view does not link to them.
 
 Each box takes one item: a message becomes at most one entry. The `+` button adds boxes, up to five, which are sent
 together, each as its own message (and its own call against the daily cap). Recorded boxes clear; one that fails or

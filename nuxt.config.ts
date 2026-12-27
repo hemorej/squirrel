@@ -44,7 +44,7 @@ export default defineNuxtConfig({
         },
     },
 
-    routeRules: { '/history': { redirect: '/charts' }, '/buckets': { redirect: '/budgets' } },
+    routeRules: { '/history': { redirect: '/charts' }, '/buckets': { redirect: '/budgets' }, '/overview': { redirect: '/' } },
 
     // Icons are served from here, never from the Iconify API. The server bundle also tells the module which collections exist,
     // without which `i-heroicons-*` names do not resolve. .ts files are scanned too: status and type icons are named in shared/utils/status.ts and app/utils/display.ts

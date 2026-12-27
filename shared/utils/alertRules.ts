@@ -1,4 +1,4 @@
-// Which alerts a bucket can have, and how large their percentages may be (SPEC.md section 2, "Alerts").
+// Which alerts a bucket can have, and how large their percentages may be.
 export type AlertKind = 'threshold' | 'pace' | 'milestone' | 'behind'
 
 export const alertKindsFor = (bucketKind: 'spend' | 'savings'): readonly AlertKind[] =>

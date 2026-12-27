@@ -1,4 +1,4 @@
-// Pure budget arithmetic (SPEC.md section 2). Dates are 'YYYY-MM-DD' strings, money is integer cents.
+// Pure budget arithmetic. Dates are 'YYYY-MM-DD' strings, money is integer cents.
 export interface Allocation { effectiveFrom: string, amountCents: number }
 export interface EntryAmount { type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn: string }
 

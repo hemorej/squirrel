@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const signOut = useSignOut()
 const nav = [
-  { to: '/overview', label: 'Overview', icon: 'i-heroicons-squares-2x2' },
+  { to: '/', label: 'Overview', icon: 'i-heroicons-squares-2x2' },
   { to: '/entries', label: 'Entries', icon: 'i-heroicons-list-bullet' },
   { to: '/budgets', label: 'Budgets', icon: 'i-heroicons-archive-box' },
   { to: '/merchants', label: 'Merchants', icon: 'i-heroicons-bookmark' },
@@ -10,9 +10,14 @@ const nav = [
 </script>
 
 <template>
-  <div class="flex min-h-dvh">
+  <div class="flex min-h-dvh flex-col md:flex-row">
+    <!-- no room for the sidebar: just the way home -->
+    <NuxtLink to="/" class="flex min-h-11 items-center gap-2 self-start px-4 pt-4 md:hidden">
+      <img src="/acorn.png" alt="" class="size-8">
+      <span class="font-display text-2xl">Squirrel</span>
+    </NuxtLink>
     <aside class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-2 border-r-2 border-pine bg-white p-4 md:flex">
-      <NuxtLink to="/overview" class="mb-4 flex items-center gap-2 px-2 py-2">
+      <NuxtLink to="/" class="mb-4 flex items-center gap-2 px-2 py-2">
         <img src="/acorn.png" alt="" class="size-8">
         <span class="font-display text-2xl">Squirrel</span>
       </NuxtLink>

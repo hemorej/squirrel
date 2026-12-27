@@ -1,4 +1,4 @@
-// Logging entries from lines of text: send them, answer "create this category?", undo. Shared by the phone page and the desktop overview.
+// Logging entries from lines of text: send them, answer "create this category?", undo. Shared by the two views of the home page.
 // Each box is its own message with its own clientId, so one failing or waiting on a question does not hold up the others.
 export interface ComposerResult {
   status: 'recorded' | 'clarify' | 'propose'
