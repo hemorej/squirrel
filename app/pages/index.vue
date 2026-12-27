@@ -145,9 +145,9 @@ const formStyle = computed(() => quiet.value
       :class="{ 'fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md px-5': !quiet }"
     >
       <!-- One-time alerts card -->
-      <section v-if="push.state.value === 'off' && quiet" class="sticker-card flex flex-col items-center gap-3 p-4 text-center">
-        <p class="font-display text-xl">Want a nudge when a budget runs low?</p>
-        <UButton icon="i-heroicons-bell" size="xl" @click="push.enable()">Enable alerts</UButton>
+      <section v-if="push.state.value === 'off' && quiet" class="flex items-center justify-between gap-3 rounded-[14px] border-2 border-sage-deep bg-white/60 py-1.5 pl-3 pr-1.5">
+        <p class="text-sm leading-5 text-moss">Want a nudge when a budget runs low?</p>
+        <UButton icon="i-heroicons-bell" color="neutral" variant="soft" class="min-h-11 shrink-0 border-[1.5px] border-pine/40 font-extrabold" @click="push.enable()">Enable alerts</UButton>
       </section>
       <p v-if="push.state.value === 'needs-install'" class="text-sm text-moss">To get alerts, add Squirrel to your Home Screen (Share, then Add to Home Screen) and open it from there.</p>
       <p v-else-if="push.state.value === 'denied'" class="text-sm text-moss">Alerts are blocked. Allow notifications for Squirrel in your device settings.</p>
