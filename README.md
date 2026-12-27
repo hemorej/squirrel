@@ -15,7 +15,9 @@ The app calls a budget what the database and API call a *bucket*.
 
 ## Logging entries
 
-Screens narrower than 1024px (phones either way up, iPads held upright) only get the logging page: any other page sends them back to it.
+Home (`/`) has two views, switched by a media query in `main.css`: the logging view below 1024px (phones either way up,
+iPads held upright) and in the installed app at any width, and the Overview elsewhere. Its figures load only when it shows.
+The other pages open at any width, but the logging view does not link to them.
 
 Each box takes one item: a message becomes at most one entry. The `+` button adds boxes, up to five, which are sent
 together, each as its own message (and its own call against the daily cap). Recorded boxes clear; one that fails or

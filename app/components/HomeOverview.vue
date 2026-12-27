@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import { elapsedPercent } from '#shared/utils/alerts'
-definePageMeta({ layout: 'desktop' })
+import type { EntryComposer } from '~/composables/useEntryComposer'
 
-const [{ data: budgetData, refresh: refreshBudgets, error: budgetError }, { data: entryData, refresh: refreshEntries, error: entryError }] = await Promise.all([
-  useFetch('/api/buckets'),
-  useFetch('/api/entries', { query: { year: new Date().getFullYear(), limit: 5 } }),
-])
+// Home on a desktop: the same entry box as on the phone, and where every budget stands.
+const props = defineProps<{ c: EntryComposer }>()
+
+// Nothing loads until this view shows, so a phone never asks for these figures.
+const { data: budgetData, refresh: refreshBudgets, error: budgetError } = useFetch('/api/buckets', { immediate: false, server: false })
+const { data: entryData, refresh: refreshEntries, error: entryError } = useFetch('/api/entries', { query: { year: new Date().getFullYear(), limit: 5 }, immediate: false, server: false })
 const data = useLastLoaded(budgetData)
 const ent = useLastLoaded(entryData)
 const year = computed(() => Number(data.value?.today.slice(0, 4)))
 
-// Log an entry from a line of text, as on the phone. The figures below catch up when one is recorded, removed or moves to a new budget.
-const c = useEntryComposer()
-watch(() => c.recorded, () => Promise.all([refreshBudgets(), refreshEntries()]))
+// The figures load when the view shows, and catch up when an entry is recorded, removed or moves to a new budget.
+const root = ref<HTMLElement>()
+const visible = ref(false)
+onMounted(() => {
+  // the CSS decides what shows; hidden, this has no size
+  const observer = new ResizeObserver(([entry]) => { visible.value = entry!.contentRect.width > 0 })
+  observer.observe(root.value!)
+  onBeforeUnmount(() => observer.disconnect())
+})
+watch([visible, () => props.c.recorded], () => { if (visible.value) return Promise.all([refreshBudgets(), refreshEntries()]) })
 
 const today = computed(() => data.value?.today ?? '')
 // The built-in Other budget always comes after the custom ones.
@@ -40,7 +49,7 @@ const attention = computed(() => {
 </script>
 
 <template>
-  <div>
+  <div ref="root">
     <h1 class="text-4xl">Overview</h1>
     <p v-if="data" class="text-moss">Where every budget stands as of {{ shortDate(today) }}, {{ year }}</p>
     <p v-if="budgetError || entryError" class="mt-2 flex items-center gap-1 font-bold text-tomato-text" role="alert"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load the latest figures. Reload to try again.</p>
