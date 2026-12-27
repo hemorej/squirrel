@@ -55,7 +55,8 @@ onMounted(() => {
   <div class="flex items-end" :class="enterSends ? 'gap-3' : 'gap-2.5'">
     <div class="relative min-w-0 flex-1 rounded-[14px] border-[2.5px] border-pine bg-white has-[textarea:focus]:outline-3 has-[textarea:focus]:outline-offset-2 has-[textarea:focus]:outline-lake-500">
       <ul ref="list" class="max-h-[40dvh] divide-y-2 divide-sage-deep overflow-y-auto rounded-[inherit]">
-        <!-- on desktop the right padding keeps text and × clear of +; on a phone + is part of the last row, so it scrolls with it -->
+        <!-- on desktop the right padding keeps text and × clear of +; on a phone + is part of the last row, so it scrolls with it.
+             There, × stays out of the + column in every row: adding a box moves the rows, and a second quick tap on + must not remove one -->
         <li
           v-for="(box, i) in c.boxes" :key="box.key" class="flex"
           :class="enterSends ? 'items-center gap-1 pl-4 pr-[50px]' : 'items-end pl-3.5'"
@@ -70,7 +71,7 @@ onMounted(() => {
           <button
             v-if="c.boxes.length > 1" type="button" :disabled="box.busy" :aria-label="`Remove entry ${i + 1}`"
             class="grid shrink-0 place-items-center rounded-lg text-moss"
-            :class="enterSends ? 'size-9' : ['h-[46px]', i === c.boxes.length - 1 ? 'w-9' : 'w-11']" @click="c.remove(box.key)"
+            :class="enterSends ? 'size-9' : ['h-[46px] w-9', { 'mr-11': i < c.boxes.length - 1 }]" @click="c.remove(box.key)"
           ><UIcon name="i-heroicons-x-mark" class="size-5" /></button>
           <button
             v-if="!enterSends && i === c.boxes.length - 1" type="button" :disabled="!c.canAdd" :aria-label="addLabel" :title="addLabel"
