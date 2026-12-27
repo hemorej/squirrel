@@ -59,7 +59,7 @@ watch(() => c.recorded, pickQuip)
 // Someone who chooses to stay, to keep unsent entries, must still see the page.
 const stayed = ref(false)
 onMounted(() => {
-  const wide = matchMedia('(min-width: 768px)')
+  const wide = matchMedia('(min-width: 1024px)')
   const redirect = async () => {
     if (wide.matches && !matchMedia('(display-mode: standalone)').matches) stayed.value = !!(await navigateTo('/overview', { replace: true }))
   }
@@ -99,9 +99,13 @@ const mainStyle = computed(() => {
   // the form's own 12px top padding makes this 20px between the results and the input
   return formHeight.value ? { paddingBottom: `${formHeight.value + 8}px` } : undefined
 })
+// a phone on its side has no height to spare: leave just the note's room
+const pinnedSpace = computed(() => screenHeight.value < 500
+  ? 'max(76px, calc(env(safe-area-inset-bottom) + 56px))'
+  : 'max(144px, calc(env(safe-area-inset-bottom) + 124px))')
 const formStyle = computed(() => quiet.value
   ? undefined
-  : { bottom: `${keyboard.value}px`, paddingBottom: keyboard.value ? '0.75rem' : 'max(144px, calc(env(safe-area-inset-bottom) + 124px))' })
+  : { bottom: `${keyboard.value}px`, paddingBottom: keyboard.value ? '0.75rem' : pinnedSpace.value })
 </script>
 
 <template>

@@ -15,6 +15,8 @@ The app calls a budget what the database and API call a *bucket*.
 
 ## Logging entries
 
+Screens narrower than 1024px (phones either way up, iPads held upright) only get the logging page: any other page sends them back to it.
+
 Each box takes one item: a message becomes at most one entry. The `+` button adds boxes, up to five, which are sent
 together, each as its own message (and its own call against the daily cap). Recorded boxes clear; one that fails or
 gets a question stays. On desktop, Enter sends them all. Leaving the page with something unrecorded asks first.
