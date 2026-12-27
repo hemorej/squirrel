@@ -10,19 +10,22 @@ const quiet = computed(() => !c.done.length && c.boxes.every(b => !b.busy && !b.
 const header = ref<HTMLElement>()
 const form = ref<HTMLFormElement>()
 const slot = ref<HTMLElement>()
+const bubble = ref<HTMLElement>()
 const headerBottom = ref(0)
 const formHeight = ref(0)
 const slotHeight = ref(0)
+const bubbleHeight = ref(0)
 onMounted(() => {
   const observer = new ResizeObserver(() => {
     headerBottom.value = header.value ? header.value.offsetTop + header.value.offsetHeight : 0
     formHeight.value = form.value?.offsetHeight ?? 0
     // gone while the keyboard is open: keep the last height
     if (slot.value) slotHeight.value = slot.value.offsetHeight
+    if (bubble.value) bubbleHeight.value = bubble.value.offsetHeight
   })
   // the keyboard changes only the form's padding, which the default content box leaves out
-  for (const el of [header.value!, form.value!, slot.value]) if (el) observer.observe(el, { box: 'border-box' })
-  watch(slot, (el) => { if (el) observer.observe(el, { box: 'border-box' }) })
+  for (const el of [header.value!, form.value!, slot.value, bubble.value]) if (el) observer.observe(el, { box: 'border-box' })
+  for (const el of [slot, bubble]) watch(el, (now) => { if (now) observer.observe(now, { box: 'border-box' }) })
   onBeforeUnmount(() => observer.disconnect())
 })
 
@@ -88,10 +91,12 @@ onMounted(() => {
   })
 })
 
-// The squirrel row is 124px and overlaps the form by 7px. It goes when there is not 16px to spare: the form always wins.
+// The squirrel row is 124px and overlaps the form by 7px. It goes when there is not 8px to spare above and below: the form always wins.
+// The bubble sits 33px up in the row, so a long message rises above it. The row and form are centred, so that rise needs room on both sides.
 const squirrelFits = computed(() => {
   const below = keyboard.value || slotHeight.value + 53
-  return screenHeight.value - below - headerBottom.value >= 124 - 7 + formHeight.value + 16
+  const rise = Math.max(0, bubbleHeight.value + 33 - 124)
+  return screenHeight.value - below - headerBottom.value >= 124 - 7 + formHeight.value + 2 * (rise + 8)
 })
 
 const mainStyle = computed(() => {
@@ -120,10 +125,14 @@ const formStyle = computed(() => quiet.value
     </div>
 
     <!-- One form in both layouts, so it keeps the focus and the keyboard stays open -->
-    <div :class="quiet ? ['flex flex-1 flex-col justify-center', { 'pb-[53px]': !keyboard }] : ''">
-      <div v-if="quiet && squirrelFits" class="pointer-events-none relative z-[1] -mb-[7px] flex h-[124px] items-end gap-[18px] pl-2.5">
+    <div class="relative" :class="quiet ? ['flex flex-1 flex-col justify-center', { 'pb-[53px]': !keyboard }] : ''">
+      <!-- without room it is hidden, not removed, so the bubble can still be measured -->
+      <div
+        v-if="quiet" class="pointer-events-none flex items-end gap-[18px] pl-2.5"
+        :class="squirrelFits ? 'relative z-[1] -mb-[7px] h-[124px]' : 'invisible absolute inset-x-0 top-0 h-0 overflow-hidden'"
+      >
         <img src="/mascot.png" alt="" class="size-[124px] shrink-0">
-        <div class="relative mb-[33px] min-w-0 flex-1 rounded-[16px] border-[2.5px] border-pine bg-white px-3.5 py-3">
+        <div ref="bubble" class="relative mb-[33px] min-w-0 flex-1 rounded-[16px] border-[2.5px] border-pine bg-white px-3.5 py-3">
           <svg aria-hidden="true" width="16" height="22" viewBox="0 0 16 22" class="absolute -left-3.5 bottom-[26px]">
             <path d="M16 1 2 13l14 7z" class="fill-white" />
             <path d="M14 2.5 2 13l12 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
