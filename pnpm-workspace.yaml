@@ -20,7 +20,8 @@ overrides:
   '@nuxt/schema': '^4.6.4'
   '@nuxt/devtools': '-'
   esbuild: '>=0.28.1'
-  tar: '>=8.1.6'
+  # GHSA-4fq2-59rh-c7cw: fixed in 8.1.9.
+  tar: '8.1.9'
   readdir-glob>minimatch: '>=11.0.25'
 
 allowedDeprecatedVersions:
