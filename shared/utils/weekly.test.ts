@@ -44,13 +44,15 @@ test('pace reads over budget when spending has no budget behind it, and skips pa
 const ea = (bucketId: number, type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn = '2026-12-16') => ({ bucketId, type, amountCents, occurredOn })
 
 test('each budget reports its own week', () => {
-  const messages = weekMessages([{ ...st(), id: 1 }, { ...st({ name: 'Fun' }), id: 2 }], [ea(1, 'expense', 2500)], '2026-12-14', '2026-12-20')
+  const messages = weekMessages([{ ...st(), id: 1 }, { ...st({ name: 'Fun' }), id: 2 }], [], [ea(1, 'expense', 2500)], '2026-12-14', '2026-12-20')
   assert.deepEqual(messages.map(m => [m.title, m.body.split(' · ')[0]]), [['Food', 'spent $25.00 this week'], ['Fun', 'nothing new']])
 })
 
-test('activity outside the listed budgets is reported, not lost', () => {
-  const messages = weekMessages([{ ...st(), id: 1 }], [ea(99, 'expense', 4000)], '2026-12-14', '2026-12-20')
-  assert.deepEqual(messages.map(m => [m.title, m.body.split(' · ')[0]]), [['Food', 'nothing new'], ['Other', 'spent $40.00 this week']])
+test('other buckets with activity are reported under their own name and kind', () => {
+  const others = [{ id: 97, name: 'Quiet', kind: 'spend' }, { id: 98, name: 'Trip', kind: 'savings' }, { id: 99, name: 'Other', kind: 'spend' }]
+  const messages = weekMessages([{ ...st(), id: 1 }], others, [ea(98, 'contribution', 50000), ea(99, 'expense', 4000)], '2026-12-14', '2026-12-20')
+  assert.deepEqual(messages.map(m => [m.title, m.body.split(' · ')[0]]),
+    [['Food', 'nothing new'], ['Trip', 'saved $500.00 this week'], ['Other', 'spent $40.00 this week']])
 })
 
 test('a week of only refunds or withdrawals is not shown as a negative spend', () => {

@@ -90,13 +90,14 @@ async function checkAlerts(onlyBucketId?: number) {
 export async function weeklySummary(today = todayInToronto()): Promise<PushMessage[]> {
   const db = useDB()
   const from = weekStart(today)
-  const rows = await db.select().from(buckets).where(and(isNull(buckets.archivedAt), eq(buckets.isFallback, false))).orderBy(buckets.id)
+  const rows = await db.select().from(buckets).orderBy(buckets.id)
+  const listed = rows.filter(b => !b.archivedAt && !b.isFallback)
   // a week can straddle New Year, so read it by date rather than from the bucket's year
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
-  if (!rows.length) return [{ title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }]
-  const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, ...await standing(b, today) })))
-  return weekMessages(standings, recent, from, today)
+  const standings = await Promise.all(listed.map(async b => ({ id: b.id, name: b.name, kind: b.kind, ...await standing(b, today) })))
+  const messages = weekMessages(standings, rows.filter(b => !listed.includes(b)), recent, from, today)
+  return messages.length ? messages : [{ title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }]
 }
 
 /** Called after an entry is saved. A failure here must never undo or hide the entry. */

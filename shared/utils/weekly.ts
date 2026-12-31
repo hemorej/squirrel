@@ -59,11 +59,16 @@ export function weekNotification(st: WeekStanding, net: number | null, bucketId:
 
 export type WeekMessage = ReturnType<typeof weekNotification>
 
-/** Every notification for the week: one per budget, plus one for activity outside them, so the week is not called empty. */
-export function weekMessages(budgets: (WeekStanding & { id: number })[], recent: WeekEntry[], from: string, to: string): WeekMessage[] {
-  const messages = budgets.map(b => weekNotification(b, weekNet(recent.filter(e => e.bucketId === b.id), from, to), b.id))
-  const listed = new Set(budgets.map(b => b.id))
-  const unlisted = weekNet(recent.filter(e => !listed.has(e.bucketId)), from, to)
-  if (unlisted !== null) messages.push({ title: 'Other', body: weekPhrase('spend', unlisted), tag: 'weekly-summary-other' })
-  return messages
+/**
+ * Every notification for the week: one per budget, then one for each other bucket (the fallback, or archived)
+ * that had activity, under its own name and kind, so savings are never reported as spending.
+ */
+export function weekMessages(
+  budgets: (WeekStanding & { id: number })[], others: { id: number, name: string, kind: string }[], recent: WeekEntry[], from: string, to: string,
+): WeekMessage[] {
+  const net = (id: number) => weekNet(recent.filter(e => e.bucketId === id), from, to)
+  return [
+    ...budgets.map(b => weekNotification(b, net(b.id), b.id)),
+    ...others.filter(b => net(b.id) !== null).map(b => ({ title: b.name, body: weekPhrase(b.kind, net(b.id)), tag: `weekly-summary-${b.id}` })),
+  ]
 }
