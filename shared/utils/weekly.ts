@@ -42,7 +42,7 @@ export function weekPhrase(kind: string, net: number | null): string {
   return `${savings ? 'saved' : 'spent'} ${formatCents(net)} this week`
 }
 
-export interface WeekStanding { name: string, kind: string, period: 'monthly' | 'yearly', usedPercent: number, elapsed: number, hasBudget: boolean }
+export interface WeekStanding { name: string, kind: string, period: 'monthly' | 'yearly', usedPercent: number, elapsed: number, budgeted: boolean }
 
 /** The bucket's pace: how much is used against how much of the month or year has gone. */
 export function paceLine(st: Pick<WeekStanding, 'kind' | 'period' | 'usedPercent' | 'elapsed'>): string {
@@ -50,11 +50,11 @@ export function paceLine(st: Pick<WeekStanding, 'kind' | 'period' | 'usedPercent
   return `${used} (${st.period === 'yearly' ? 'year' : 'month'}: ${Math.round(st.elapsed)}%)`
 }
 
-/** One bucket's notification: what the week added, then its pace (left out for a bucket with no budget). */
+/** One bucket's notification: what the week added, then its pace (left out when no amount is set). */
 export function weekNotification(st: WeekStanding, net: number | null, bucketId: number): { title: string, body: string, tag: string } {
   const week = weekPhrase(st.kind, net)
   // a tag per bucket, or each notification would replace the one before it
-  return { title: st.name, body: st.hasBudget ? `${week} · ${paceLine(st)}` : week, tag: `weekly-summary-${bucketId}` }
+  return { title: st.name, body: st.budgeted ? `${week} · ${paceLine(st)}` : week, tag: `weekly-summary-${bucketId}` }
 }
 
 export type WeekMessage = ReturnType<typeof weekNotification>
