@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte } from 'drizzle-orm'
 import { dueAlerts, elapsedPercent, type AlertRule } from '../../shared/utils/alerts'
-import { periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
-import { weekStart, weekSummaryBody } from '../../shared/utils/weekly'
+import { allocationFor, periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
+import { weekMessages, weekStart } from '../../shared/utils/weekly'
 import { useDB } from '../db'
 import { alertRules, alertsSent, buckets, entries } from '../db/schema'
 import { loadBucketYear, todayInToronto } from './ledger'
@@ -16,13 +16,17 @@ async function standing(bucket: Bucket, today: string) {
     const s = savingsStatus(amounts, history, today, otherYearsCents)
     // unrounded, so 49.6% does not count as 50%; multiplying first keeps an exact 58% from becoming 57.99…
     return { period: 'yearly' as const, usedPercent: s.targetCents > 0 ? s.progressCents * 100 / s.targetCents : 0, elapsed: elapsedPercent('yearly', today),
-      line: `${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} saved`, hasBudget: s.targetCents > 0 }
+      line: `${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} saved`, hasBudget: s.targetCents > 0, budgeted: s.targetCents > 0, overdrawn: false }
   }
   const s = spendStatus(bucket.period!, bucket.startsOn, amounts, history, today)
   // percent is null when nothing is available: any spending then counts as over the limit
   const usedPercent = s.availableCents > 0 ? s.spentCents * 100 / s.availableCents : (s.spentCents > 0 ? 1_000_000 : 0)
+  // unlike hasBudget, spending alone does not count: a budget created without an amount has nothing to be over
+  const budgeted = s.availableCents > 0 || allocationFor(amounts, periodStart(bucket.period!, today)) > 0
   return { period: bucket.period!, usedPercent, elapsed: elapsedPercent(bucket.period!, today),
-    line: `${formatCents(s.spentCents)} of ${formatCents(s.availableCents)} used`, hasBudget: s.availableCents > 0 || s.spentCents > 0 }
+    line: `${formatCents(s.spentCents)} of ${formatCents(s.availableCents)} used`, hasBudget: s.availableCents > 0 || s.spentCents > 0, budgeted,
+    // earlier months can use up this one's budget before anything is spent, which no percentage can express
+    overdrawn: s.availableCents <= 0 && s.spentCents > s.availableCents }
 }
 
 function wording(bucket: Bucket, rule: AlertRule, st: Awaited<ReturnType<typeof standing>>): PushMessage {
@@ -86,17 +90,18 @@ async function checkAlerts(onlyBucketId?: number) {
   if (undelivered) throw new Error(`${undelivered} alert(s) could not be delivered`)
 }
 
-/** One notification: every bucket's standing, and what the week ending on `today` added to it. */
-export async function weeklySummary(today = todayInToronto()): Promise<PushMessage> {
+/** One notification per budget: what the week ending on `today` added to it, and its pace so far. */
+export async function weeklySummary(today = todayInToronto()): Promise<PushMessage[]> {
   const db = useDB()
   const from = weekStart(today)
-  const rows = await db.select().from(buckets).where(and(isNull(buckets.archivedAt), eq(buckets.isFallback, false))).orderBy(buckets.id)
+  const rows = await db.select().from(buckets).orderBy(buckets.id)
+  const listed = rows.filter(b => !b.archivedAt && !b.isFallback)
   // a week can straddle New Year, so read it by date rather than from the bucket's year
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
-  if (!rows.length) return { title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }
-  const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, line: (await standing(b, today)).line })))
-  return { title: 'Squirrel: this week', body: weekSummaryBody(standings, recent, from, today), tag: 'weekly-summary' }
+  const standings = await Promise.all(listed.map(async b => ({ id: b.id, name: b.name, kind: b.kind, ...await standing(b, today) })))
+  const messages = weekMessages(standings, rows.filter(b => !listed.includes(b)), recent, from, today)
+  return messages.length ? messages : [{ title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }]
 }
 
 /** Called after an entry is saved. A failure here must never undo or hide the entry. */
