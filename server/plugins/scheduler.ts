@@ -18,6 +18,8 @@ export default defineNitroPlugin(() => {
   if (import.meta.dev || import.meta.prerender) return
   const log = getLogger('scheduler')
   const lastAttempt = new Map<string, number>()
+  // weekly notifications already accepted, so a retry sends only the rest; cleared once the whole summary is out
+  const summarySent = new Set<string>()
   let running = false
 
   /** Runs the job unless it has already run on or after `due`. */
@@ -47,14 +49,17 @@ export default defineNitroPlugin(() => {
       const sunday = weeklySummaryDue(now.date, now.hour)
       if (sunday) {
         await runOnce('weekly-summary', now.date, sunday, async () => {
-          // each budget has its own tag, so a retry replaces a notification already shown instead of doubling it
           let undelivered = 0
           for (const message of await weeklySummary(sunday)) {
+            const key = `${sunday} ${message.tag}`
+            if (summarySent.has(key)) continue
             const { delivered, failed } = await sendPush(message)
+            if (delivered) summarySent.add(key)
             // having no devices is not a failure; every device refusing is
             if (!delivered && failed) undelivered++
           }
           if (undelivered) throw new Error(`${undelivered} weekly summary notification(s) could not be delivered`)
+          summarySent.clear()
         })
       }
     }
