@@ -55,6 +55,11 @@ test('other buckets with activity are reported under their own name and kind', (
     [['Food', 'nothing new'], ['Trip', 'saved $500.00 this week'], ['Other', 'spent $40.00 this week']])
 })
 
+test('the pace is never a negative percentage', () => {
+  assert.equal(paceLine({ kind: 'spend', period: 'monthly', usedPercent: -10, elapsed: 19 }), '0% used (month: 19%)')
+  assert.equal(paceLine({ kind: 'savings', period: 'yearly', usedPercent: -30, elapsed: 19 }), '0% of target (year: 19%)')
+})
+
 test('a week of only refunds or withdrawals is not shown as a negative spend', () => {
   assert.equal(weekPhrase('spend', -3000), 'refunded $30.00 this week')
   assert.equal(weekPhrase('savings', -5000), 'withdrew $50.00 this week')
