@@ -47,7 +47,7 @@ export interface WeekStanding { name: string, kind: string, period: 'monthly' | 
 /** The bucket's pace: how much is used against how much of the month or year has gone. */
 export function paceLine(st: Pick<WeekStanding, 'kind' | 'period' | 'usedPercent' | 'elapsed'>): string {
   const used = st.usedPercent >= 1_000_000 ? 'over budget' : `${Math.round(st.usedPercent)}% ${st.kind === 'savings' ? 'of target' : 'used'}`
-  return `${used} · ${st.period === 'yearly' ? 'year' : 'month'} ${Math.round(st.elapsed)}% done`
+  return `${used} (${st.period === 'yearly' ? 'year' : 'month'}: ${Math.round(st.elapsed)}%)`
 }
 
 /** One bucket's notification: what the week added, then its pace (left out for a bucket with no budget). */
