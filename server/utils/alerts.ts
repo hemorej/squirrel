@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte } from 'drizzle-orm'
 import { dueAlerts, elapsedPercent, type AlertRule } from '../../shared/utils/alerts'
 import { periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
-import { weekNet, weekNotification, weekPhrase, weekStart } from '../../shared/utils/weekly'
+import { weekMessages, weekStart } from '../../shared/utils/weekly'
 import { useDB } from '../db'
 import { alertRules, alertsSent, buckets, entries } from '../db/schema'
 import { loadBucketYear, todayInToronto } from './ledger'
@@ -95,16 +95,8 @@ export async function weeklySummary(today = todayInToronto()): Promise<PushMessa
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
   if (!rows.length) return [{ title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }]
-  const messages = await Promise.all(rows.map(async (bucket) => {
-    const st = await standing(bucket, today)
-    const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, today)
-    return weekNotification({ name: bucket.name, kind: bucket.kind, ...st }, net, bucket.id)
-  }))
-  // spending in "Other" or an archived budget has no notification of its own, so the week is not called empty
-  const listed = new Set(rows.map(b => b.id))
-  const unlisted = weekNet(recent.filter(e => !listed.has(e.bucketId)), from, today)
-  if (unlisted !== null) messages.push({ title: 'Other', body: weekPhrase('spend', unlisted), tag: 'weekly-summary-other' })
-  return messages
+  const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, ...await standing(b, today) })))
+  return weekMessages(standings, recent, from, today)
 }
 
 /** Called after an entry is saved. A failure here must never undo or hide the entry. */

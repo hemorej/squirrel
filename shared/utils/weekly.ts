@@ -56,3 +56,14 @@ export function weekNotification(st: WeekStanding, net: number | null, bucketId:
   // a tag per bucket, or each notification would replace the one before it
   return { title: st.name, body: st.hasBudget ? `${week} · ${paceLine(st)}` : week, tag: `weekly-summary-${bucketId}` }
 }
+
+export type WeekMessage = ReturnType<typeof weekNotification>
+
+/** Every notification for the week: one per budget, plus one for activity outside them, so the week is not called empty. */
+export function weekMessages(budgets: (WeekStanding & { id: number })[], recent: WeekEntry[], from: string, to: string): WeekMessage[] {
+  const messages = budgets.map(b => weekNotification(b, weekNet(recent.filter(e => e.bucketId === b.id), from, to), b.id))
+  const listed = new Set(budgets.map(b => b.id))
+  const unlisted = weekNet(recent.filter(e => !listed.has(e.bucketId)), from, to)
+  if (unlisted !== null) messages.push({ title: 'Other', body: weekPhrase('spend', unlisted), tag: 'weekly-summary-other' })
+  return messages
+}

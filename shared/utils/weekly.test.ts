@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysBefore, weekNet, paceLine, weekNotification, weekPhrase, weekStart, weeklySummaryDue } from './weekly.ts'
+import { daysBefore, weekNet, paceLine, weekMessages, weekNotification, weekPhrase, weekStart, weeklySummaryDue } from './weekly.ts'
 
 const e = (type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn: string) => ({ type, amountCents, occurredOn })
 
@@ -39,6 +39,18 @@ test('each budget gets its own tag so notifications do not replace each other', 
 test('pace reads over budget when spending has no budget behind it, and skips pace when there is no budget', () => {
   assert.equal(paceLine({ kind: 'spend', period: 'monthly', usedPercent: 1_000_000, elapsed: 10 }), 'over budget (month: 10%)')
   assert.equal(weekNotification(st({ hasBudget: false }), null, 7).body, 'nothing new')
+})
+
+const ea = (bucketId: number, type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn = '2026-12-16') => ({ bucketId, type, amountCents, occurredOn })
+
+test('each budget reports its own week', () => {
+  const messages = weekMessages([{ ...st(), id: 1 }, { ...st({ name: 'Fun' }), id: 2 }], [ea(1, 'expense', 2500)], '2026-12-14', '2026-12-20')
+  assert.deepEqual(messages.map(m => [m.title, m.body.split(' · ')[0]]), [['Food', 'spent $25.00 this week'], ['Fun', 'nothing new']])
+})
+
+test('activity outside the listed budgets is reported, not lost', () => {
+  const messages = weekMessages([{ ...st(), id: 1 }], [ea(99, 'expense', 4000)], '2026-12-14', '2026-12-20')
+  assert.deepEqual(messages.map(m => [m.title, m.body.split(' · ')[0]]), [['Food', 'nothing new'], ['Other', 'spent $40.00 this week']])
 })
 
 test('a week of only refunds or withdrawals is not shown as a negative spend', () => {
