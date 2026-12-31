@@ -16,7 +16,7 @@ async function standing(bucket: Bucket, today: string) {
     const s = savingsStatus(amounts, history, today, otherYearsCents)
     // unrounded, so 49.6% does not count as 50%; multiplying first keeps an exact 58% from becoming 57.99…
     return { period: 'yearly' as const, usedPercent: s.targetCents > 0 ? s.progressCents * 100 / s.targetCents : 0, elapsed: elapsedPercent('yearly', today),
-      line: `${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} saved`, hasBudget: s.targetCents > 0, budgeted: s.targetCents > 0 }
+      line: `${formatCents(s.progressCents)} of ${formatCents(s.targetCents)} saved`, hasBudget: s.targetCents > 0, budgeted: s.targetCents > 0, overdrawn: false }
   }
   const s = spendStatus(bucket.period!, bucket.startsOn, amounts, history, today)
   // percent is null when nothing is available: any spending then counts as over the limit
@@ -24,7 +24,9 @@ async function standing(bucket: Bucket, today: string) {
   // unlike hasBudget, spending alone does not count: a budget created without an amount has nothing to be over
   const budgeted = s.availableCents > 0 || allocationFor(amounts, periodStart(bucket.period!, today)) > 0
   return { period: bucket.period!, usedPercent, elapsed: elapsedPercent(bucket.period!, today),
-    line: `${formatCents(s.spentCents)} of ${formatCents(s.availableCents)} used`, hasBudget: s.availableCents > 0 || s.spentCents > 0, budgeted }
+    line: `${formatCents(s.spentCents)} of ${formatCents(s.availableCents)} used`, hasBudget: s.availableCents > 0 || s.spentCents > 0, budgeted,
+    // earlier months can use up this one's budget before anything is spent, which no percentage can express
+    overdrawn: s.availableCents <= 0 && s.spentCents > s.availableCents }
 }
 
 function wording(bucket: Bucket, rule: AlertRule, st: Awaited<ReturnType<typeof standing>>): PushMessage {

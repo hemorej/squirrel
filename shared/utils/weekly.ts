@@ -42,11 +42,11 @@ export function weekPhrase(kind: string, net: number | null): string {
   return `${savings ? 'saved' : 'spent'} ${formatCents(net)} this week`
 }
 
-export interface WeekStanding { name: string, kind: string, period: 'monthly' | 'yearly', usedPercent: number, elapsed: number, budgeted: boolean }
+export interface WeekStanding { name: string, kind: string, period: 'monthly' | 'yearly', usedPercent: number, elapsed: number, budgeted: boolean, overdrawn: boolean }
 
 /** The bucket's pace: how much is used against how much of the month or year has gone. */
-export function paceLine(st: Pick<WeekStanding, 'kind' | 'period' | 'usedPercent' | 'elapsed'>): string {
-  const used = st.usedPercent >= 1_000_000 ? 'over budget' : `${Math.max(0, Math.round(st.usedPercent))}% ${st.kind === 'savings' ? 'of target' : 'used'}`
+export function paceLine(st: Pick<WeekStanding, 'kind' | 'period' | 'usedPercent' | 'elapsed' | 'overdrawn'>): string {
+  const used = st.overdrawn ? 'over budget' : `${Math.max(0, Math.round(st.usedPercent))}% ${st.kind === 'savings' ? 'of target' : 'used'}`
   return `${used} (${st.period === 'yearly' ? 'year' : 'month'}: ${Math.round(st.elapsed)}%)`
 }
 
