@@ -7,7 +7,7 @@ allowBuilds:
 minimumReleaseAge: 4320
 # Remove these once the releases are older than minimumReleaseAge.
 minimumReleaseAgeExclude:
-  - 'seroval@1.9.12' # GHSA-q288-vvxp-fvww, GHSA-qw9h-hfjr-8p69; provenance-attested (GitHub Actions); remove after 2027-01-01
+  - 'seroval@1.9.13' # GHSA-92vp-wvf4-2vcc; provenance-attested (GitHub Actions); remove after 2027-01-03
   - 'node-forge@1.7.0' # GHSA-v6p7-jm4p-3j8h, GHSA-5gg3-2xj6-mvj6, GHSA-48r5-wwq4-2qgr, GHSA-wvxr-g9gj-rrpp, GHSA-j6v4-636h-2898; no provenance, lib matches git tag v1.7.0; remove after 2027-01-03
 
 overrides:
@@ -15,7 +15,7 @@ overrides:
   minimatch: '11.0.25'
   # GHSA-9wvx-gmp5-6r74 / GHSA-w2h4-3wg9-55gj: nuxt pins srvx@1.0.8 exactly. Remove once nuxt pulls in >=1.0.9.
   srvx: '^1.0.9'
-  seroval: '~1.9.12'
+  seroval: '~1.9.13'
   node-forge: '1.7.0'
   '@nuxt/schema': '^4.6.4'
   '@nuxt/devtools': '-'
