@@ -1,7 +1,7 @@
 import { and, eq, gte, isNull, lte } from 'drizzle-orm'
 import { dueAlerts, elapsedPercent, type AlertRule } from '../../shared/utils/alerts'
 import { periodStart, savingsStatus, spendStatus } from '../../shared/utils/budget'
-import { weekStart, weekSummaryBody } from '../../shared/utils/weekly'
+import { weekNet, weekNotification, weekPhrase, weekStart } from '../../shared/utils/weekly'
 import { useDB } from '../db'
 import { alertRules, alertsSent, buckets, entries } from '../db/schema'
 import { loadBucketYear, todayInToronto } from './ledger'
@@ -86,17 +86,25 @@ async function checkAlerts(onlyBucketId?: number) {
   if (undelivered) throw new Error(`${undelivered} alert(s) could not be delivered`)
 }
 
-/** One notification: every bucket's standing, and what the week ending on `today` added to it. */
-export async function weeklySummary(today = todayInToronto()): Promise<PushMessage> {
+/** One notification per budget: what the week ending on `today` added to it, and its pace so far. */
+export async function weeklySummary(today = todayInToronto()): Promise<PushMessage[]> {
   const db = useDB()
   const from = weekStart(today)
   const rows = await db.select().from(buckets).where(and(isNull(buckets.archivedAt), eq(buckets.isFallback, false))).orderBy(buckets.id)
   // a week can straddle New Year, so read it by date rather than from the bucket's year
   const recent = await db.select().from(entries)
     .where(and(isNull(entries.deletedAt), gte(entries.occurredOn, from), lte(entries.occurredOn, today)))
-  if (!rows.length) return { title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }
-  const standings = await Promise.all(rows.map(async b => ({ id: b.id, name: b.name, kind: b.kind, line: (await standing(b, today)).line })))
-  return { title: 'Squirrel: this week', body: weekSummaryBody(standings, recent, from, today), tag: 'weekly-summary' }
+  if (!rows.length) return [{ title: 'Squirrel: this week', body: 'No budgets yet.', tag: 'weekly-summary' }]
+  const messages = await Promise.all(rows.map(async (bucket) => {
+    const st = await standing(bucket, today)
+    const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, today)
+    return weekNotification({ name: bucket.name, kind: bucket.kind, ...st }, net, bucket.id)
+  }))
+  // spending in "Other" or an archived budget has no notification of its own, so the week is not called empty
+  const listed = new Set(rows.map(b => b.id))
+  const unlisted = weekNet(recent.filter(e => !listed.has(e.bucketId)), from, today)
+  if (unlisted !== null) messages.push({ title: 'Other', body: weekPhrase('spend', unlisted), tag: 'weekly-summary-other' })
+  return messages
 }
 
 /** Called after an entry is saved. A failure here must never undo or hide the entry. */

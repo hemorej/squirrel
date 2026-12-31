@@ -32,7 +32,6 @@ export function weekNet(entries: EntryAmount[], from: string, to: string): numbe
   return inWeek.reduce((total, e) => total + signed(e), 0)
 }
 
-export type WeekBucket = { id: number, name: string, kind: string, line: string }
 export type WeekEntry = EntryAmount & { bucketId: number }
 
 /** What the week added to one bucket in words; a negative net means refunds or withdrawals outweighed the rest. */
@@ -43,16 +42,17 @@ export function weekPhrase(kind: string, net: number | null): string {
   return `${savings ? 'saved' : 'spent'} ${formatCents(net)} this week`
 }
 
-/** The notification body: one line per bucket with its standing and what the week added. */
-export function weekSummaryBody(buckets: WeekBucket[], recent: WeekEntry[], from: string, to: string): string {
-  const lines = buckets.map((bucket) => {
-    const net = weekNet(recent.filter(e => e.bucketId === bucket.id), from, to)
-    return `${bucket.name}: ${bucket.line} · ${weekPhrase(bucket.kind, net)}`
-  })
-  const listed = new Set(buckets.map(bucket => bucket.id))
-  // entries in the fallback or an archived bucket have no line here, so say so rather than call the week empty
-  const head = recent.some(e => listed.has(e.bucketId)) ? ''
-    : recent.length ? 'This week\'s activity was outside these budgets.\n'
-      : 'Nothing new this week.\n'
-  return head + lines.join('\n')
+export interface WeekStanding { name: string, kind: string, period: 'monthly' | 'yearly', usedPercent: number, elapsed: number, hasBudget: boolean }
+
+/** The bucket's pace: how much is used against how much of the month or year has gone. */
+export function paceLine(st: Pick<WeekStanding, 'kind' | 'period' | 'usedPercent' | 'elapsed'>): string {
+  const used = st.usedPercent >= 1_000_000 ? 'over budget' : `${Math.round(st.usedPercent)}% ${st.kind === 'savings' ? 'of target' : 'used'}`
+  return `${used} · ${Math.round(st.elapsed)}% of the ${st.period === 'yearly' ? 'year' : 'month'} gone`
+}
+
+/** One bucket's notification: what the week added, then its pace (left out for a bucket with no budget). */
+export function weekNotification(st: WeekStanding, net: number | null, bucketId: number): { title: string, body: string, tag: string } {
+  const week = weekPhrase(st.kind, net)
+  // a tag per bucket, or each notification would replace the one before it
+  return { title: st.name, body: st.hasBudget ? `${week} · ${paceLine(st)}` : week, tag: `weekly-summary-${bucketId}` }
 }

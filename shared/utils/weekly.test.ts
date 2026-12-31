@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { daysBefore, weekNet, weekPhrase, weekStart, weekSummaryBody, weeklySummaryDue } from './weekly.ts'
+import { daysBefore, weekNet, paceLine, weekNotification, weekPhrase, weekStart, weeklySummaryDue } from './weekly.ts'
 
 const e = (type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn: string) => ({ type, amountCents, occurredOn })
 
@@ -20,31 +20,30 @@ test('weekNet is null when nothing was added, not zero', () => {
   assert.equal(weekNet([], '2026-12-14', '2026-12-20'), null)
 })
 
-const b = (id: number, name: string, kind = 'spend') => ({ id, name, kind, line: '$10.00 of $100.00 used' })
-const ea = (bucketId: number, type: 'expense' | 'refund' | 'contribution' | 'withdrawal', amountCents: number, occurredOn = '2026-12-16') => ({ bucketId, type, amountCents, occurredOn })
+const st = (over = {}) => ({ name: 'Food', kind: 'spend', period: 'monthly' as const, usedPercent: 52.4, elapsed: 45.2, hasBudget: true, ...over })
 
-test('summary lists each bucket with its own week', () => {
-  const body = weekSummaryBody([b(1, 'Food'), b(2, 'Fun'), b(3, 'Trip', 'savings')], [ea(1, 'expense', 2500), ea(3, 'contribution', 10000)], '2026-12-14', '2026-12-20')
-  assert.equal(body, [
-    'Food: $10.00 of $100.00 used · spent $25.00 this week',
-    'Fun: $10.00 of $100.00 used · nothing new',
-    'Trip: $10.00 of $100.00 used · saved $100.00 this week',
-  ].join('\n'))
+test('a notification gives what the week added, then the pace', () => {
+  assert.deepEqual(weekNotification(st(), 8615, 7), { title: 'Food', body: 'spent $86.15 this week · 52% used · 45% of the month gone', tag: 'weekly-summary-7' })
+  assert.equal(weekNotification(st({ kind: 'savings', period: 'yearly', usedPercent: 40, elapsed: 99.7 }), 15000, 3).body,
+    'saved $150.00 this week · 40% of target · 100% of the year gone')
 })
 
-test('summary says so up top when the whole week is empty', () => {
-  const body = weekSummaryBody([b(1, 'Food')], [], '2026-12-14', '2026-12-20')
-  assert.equal(body, 'Nothing new this week.\nFood: $10.00 of $100.00 used · nothing new')
+test('a budget with nothing new says so rather than $0', () => {
+  assert.equal(weekNotification(st(), null, 7).body, 'nothing new · 52% used · 45% of the month gone')
+})
+
+test('each budget gets its own tag so notifications do not replace each other', () => {
+  assert.notEqual(weekNotification(st(), null, 1).tag, weekNotification(st(), null, 2).tag)
+})
+
+test('pace reads over budget when spending has no budget behind it, and skips pace when there is no budget', () => {
+  assert.equal(paceLine({ kind: 'spend', period: 'monthly', usedPercent: 1_000_000, elapsed: 10 }), 'over budget · 10% of the month gone')
+  assert.equal(weekNotification(st({ hasBudget: false }), null, 7).body, 'nothing new')
 })
 
 test('a week of only refunds or withdrawals is not shown as a negative spend', () => {
   assert.equal(weekPhrase('spend', -3000), 'refunded $30.00 this week')
   assert.equal(weekPhrase('savings', -5000), 'withdrew $50.00 this week')
-})
-
-test('activity outside the listed buckets is not reported as an empty week', () => {
-  const body = weekSummaryBody([b(1, 'Food')], [ea(99, 'expense', 4000)], '2026-12-14', '2026-12-20')
-  assert.equal(body, "This week's activity was outside these budgets.\nFood: $10.00 of $100.00 used · nothing new")
 })
 
 test('a summary missed on Sunday evening is still due on Monday, for the same week', () => {

@@ -47,9 +47,14 @@ export default defineNitroPlugin(() => {
       const sunday = weeklySummaryDue(now.date, now.hour)
       if (sunday) {
         await runOnce('weekly-summary', now.date, sunday, async () => {
-          const { delivered, failed } = await sendPush(await weeklySummary(sunday))
-          // having no devices is not a failure; every device refusing is
-          if (!delivered && failed) throw new Error('weekly summary could not be delivered')
+          // each budget has its own tag, so a retry replaces a notification already shown instead of doubling it
+          let undelivered = 0
+          for (const message of await weeklySummary(sunday)) {
+            const { delivered, failed } = await sendPush(message)
+            // having no devices is not a failure; every device refusing is
+            if (!delivered && failed) undelivered++
+          }
+          if (undelivered) throw new Error(`${undelivered} weekly summary notification(s) could not be delivered`)
         })
       }
     }
