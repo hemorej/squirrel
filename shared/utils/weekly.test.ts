@@ -23,13 +23,13 @@ test('weekNet is null when nothing was added, not zero', () => {
 const st = (over = {}) => ({ name: 'Food', kind: 'spend', period: 'monthly' as const, usedPercent: 52.4, elapsed: 45.2, hasBudget: true, ...over })
 
 test('a notification gives what the week added, then the pace', () => {
-  assert.deepEqual(weekNotification(st(), 8615, 7), { title: 'Food', body: 'spent $86.15 this week · 52% used · 45% of the month gone', tag: 'weekly-summary-7' })
+  assert.deepEqual(weekNotification(st(), 8615, 7), { title: 'Food', body: 'spent $86.15 this week · 52% used · month 45% done', tag: 'weekly-summary-7' })
   assert.equal(weekNotification(st({ kind: 'savings', period: 'yearly', usedPercent: 40, elapsed: 99.7 }), 15000, 3).body,
-    'saved $150.00 this week · 40% of target · 100% of the year gone')
+    'saved $150.00 this week · 40% of target · year 100% done')
 })
 
 test('a budget with nothing new says so rather than $0', () => {
-  assert.equal(weekNotification(st(), null, 7).body, 'nothing new · 52% used · 45% of the month gone')
+  assert.equal(weekNotification(st(), null, 7).body, 'nothing new · 52% used · month 45% done')
 })
 
 test('each budget gets its own tag so notifications do not replace each other', () => {
@@ -37,7 +37,7 @@ test('each budget gets its own tag so notifications do not replace each other', 
 })
 
 test('pace reads over budget when spending has no budget behind it, and skips pace when there is no budget', () => {
-  assert.equal(paceLine({ kind: 'spend', period: 'monthly', usedPercent: 1_000_000, elapsed: 10 }), 'over budget · 10% of the month gone')
+  assert.equal(paceLine({ kind: 'spend', period: 'monthly', usedPercent: 1_000_000, elapsed: 10 }), 'over budget · month 10% done')
   assert.equal(weekNotification(st({ hasBudget: false }), null, 7).body, 'nothing new')
 })
 
