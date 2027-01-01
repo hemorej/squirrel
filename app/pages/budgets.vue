@@ -146,7 +146,7 @@ watch(() => route.hash, reveal)
   <div>
     <h1 class="text-4xl">Budgets</h1>
     <p class="text-moss">Budgets, goals and the labels inside them.</p>
-    <p class="mt-2 min-h-6 font-bold" aria-live="polite">{{ message }}</p>
+    <p class="sticky top-0 z-10 mt-2 min-h-6 bg-default font-bold empty:static" aria-live="polite">{{ message }}</p>
     <p v-if="loadError" class="flex items-center gap-1 font-bold text-tomato-text"><UIcon name="i-heroicons-exclamation-triangle" class="size-5" />Could not load budgets.</p>
 
     <!-- v-memo: typing in one field must not redraw every section. List here all the state a section reads;
