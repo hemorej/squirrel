@@ -5,7 +5,8 @@ import { NO_BUDGET, savingsState, spendState } from '#shared/utils/status'
 import { elapsedPercent } from '#shared/utils/alerts'
 import { alertKindLabel, alertKindsFor, type AlertKind } from '#shared/utils/alertRules'
 
-const { data, refresh, error: loadError } = await useFetch('/api/buckets')
+const { data: budgetData, refresh, error: loadError } = await useFetch('/api/buckets')
+const data = useLastLoaded(budgetData)
 type Budget = NonNullable<typeof data.value>['buckets'][number]
 
 const message = ref('')
