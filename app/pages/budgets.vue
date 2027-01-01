@@ -165,8 +165,9 @@ const archivedBudgets = computed(() => data.value?.buckets.filter(b => b.archive
             <label class="grid gap-1">{{ b.kind === 'savings' ? 'Yearly target' : `${b.period === 'yearly' ? 'Yearly' : 'Monthly'} budget` }} ($)
               <input v-model="amounts[b.id]" :name="`amount-${b.id}`" class="field block w-36">
             </label>
-            <UButton type="submit" size="lg">Save from this {{ b.period === 'yearly' ? 'year' : 'month' }}</UButton>
+            <UButton type="submit" size="lg">{{ b.kind === 'savings' ? 'Update target' : 'Update budget' }}</UButton>
           </form>
+          <p class="text-sm text-moss">A new amount applies from this {{ b.period === 'yearly' ? 'year' : 'month' }} on. Earlier {{ b.period === 'yearly' ? 'years' : 'months' }} keep theirs.</p>
         </div>
       </template>
 
