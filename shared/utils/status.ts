@@ -9,7 +9,7 @@ const S = (key: string, label: string, icon: string, tone: Tone, overspent = fal
 
 /** `percent` is null when nothing is available. `spentCents` > 0 with no budget is overspent. */
 export function spendState(percent: number | null, spentCents: number, availableCents: number): Status {
-  const over = availableCents <= 0 ? spentCents > 0 : spentCents > availableCents
+  const over = spentCents > availableCents
   if (over) return S('overspent', 'Overspent', 'i-heroicons-x-circle-solid', 'tomato', true)
   if ((percent ?? 0) >= 80) return S('heads-up', 'Heads up: 80% used', 'i-heroicons-exclamation-triangle-solid', 'pumpkin')
   if ((percent ?? 0) >= 50) return S('half', 'Half used', 'i-heroicons-clock-solid', 'lake')

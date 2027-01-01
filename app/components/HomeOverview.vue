@@ -35,7 +35,7 @@ const recent = computed(() => ent.value?.entries ?? [])
 const attention = computed(() => {
   const items: { key: string, icon: string, tone: string, title: string, detail: string, to: string, action: string }[] = []
   for (const b of active.value) {
-    if (b.spend && (b.spend.availableCents <= 0 ? b.spend.spentCents > 0 : b.spend.spentCents > b.spend.availableCents)) {
+    if (b.spend && b.spend.spentCents > b.spend.availableCents) {
       const over = b.spend.spentCents - b.spend.availableCents
       items.push({ key: `o${b.id}`, icon: 'i-heroicons-exclamation-triangle', tone: 'bg-tomato-tint text-tomato-text', title: `${b.name} is ${dollars(over)} over`, detail: `Budget ${dollars(b.spend.availableCents)}, used ${dollars(b.spend.spentCents)}`, to: `/budgets#budget-${b.id}`, action: 'Open budget' })
     }
