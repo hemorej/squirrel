@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'desktop' })
-import { parseBudgetDollars, parseDollars } from '#shared/utils/entryInput'
+import { parseBudgetDollars } from '#shared/utils/entryInput'
 import { spendState } from '#shared/utils/status'
 import { alertKindLabel, alertKindsFor, type AlertKind } from '#shared/utils/alertRules'
 
@@ -10,7 +10,6 @@ type Budget = NonNullable<typeof data.value>['buckets'][number]
 const message = ref('')
 const amounts = reactive<Record<number, string>>({})
 const subForms = reactive<Record<number, { name: string, description: string }>>({})
-const savings = reactive<Record<number, { type: 'contribution' | 'withdrawal', amount: string, occurredOn: string }>>({})
 const alertForms = reactive<Record<number, { kind: AlertKind, percent: string }>>({})
 const created = reactive({ name: '', description: '', kind: 'spend' as 'spend' | 'savings', period: 'yearly' as 'monthly' | 'yearly', amount: '' })
 
@@ -24,7 +23,6 @@ watch(data, (d) => {
     loadedAmounts[b.id] = saved
     subForms[b.id] ??= { name: '', description: '' }
     alertForms[b.id] ??= { kind: alertKindsFor(b.kind)[0]!, percent: '' }
-    savings[b.id] ??= { type: 'contribution', amount: '', occurredOn: d!.today }
   }
 }, { immediate: true })
 
@@ -94,17 +92,6 @@ const describeSub = (id: number, current: string | null) => attempt(async () => 
 })
 const archiveSub = (id: number, archived: boolean) => attempt(() => call(`/api/subcategories/${id}`, 'PATCH', { archived }).then(() => undefined))
 
-const addSaving = (b: Budget) => attempt(async () => {
-  const form = savings[b.id]!
-  const amountCents = parseDollars(form.amount)
-  if (!amountCents) return 'Enter an amount such as 150 or 19.99.'
-  await call('/api/entries', 'POST', {
-    bucketId: b.id, subcategoryId: null, type: form.type, amountCents, occurredOn: form.occurredOn, merchant: null, note: null,
-  })
-  form.amount = ''
-  return form.type === 'contribution' ? 'Contribution added.' : 'Withdrawal recorded.'
-})
-
 const addAlert = (b: Budget) => attempt(async () => {
   const form = alertForms[b.id]!
   const percent = Number(form.percent)
@@ -141,7 +128,7 @@ const archivedBudgets = computed(() => data.value?.buckets.filter(b => b.archive
          `message` is included so that a refused change puts the saved value back in its field. -->
     <section
       v-for="b in active" :id="`budget-${b.id}`" :key="b.id" class="sticker-card mt-6 p-6 sm:p-8"
-      v-memo="[b, message, amounts[b.id], ...Object.values(savings[b.id]!), ...Object.values(subForms[b.id]!), ...Object.values(alertForms[b.id]!)]"
+      v-memo="[b, message, amounts[b.id], ...Object.values(subForms[b.id]!), ...Object.values(alertForms[b.id]!)]"
     >
       <h2 class="text-2xl">{{ b.name }}</h2>
       <p v-if="b.description" class="mt-1 text-moss">{{ b.description }}</p>
@@ -170,19 +157,6 @@ const archivedBudgets = computed(() => data.value?.buckets.filter(b => b.archive
           <p class="text-sm text-moss">A new amount applies from this {{ b.period === 'yearly' ? 'year' : 'month' }} on. Earlier {{ b.period === 'yearly' ? 'years' : 'months' }} keep theirs.</p>
         </div>
       </template>
-
-      <div v-if="b.kind === 'savings'" class="mt-6 border-t-2 border-sage-deep pt-5">
-        <h3 class="font-display text-lg">Record savings</h3>
-        <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addSaving(b)">
-          <select v-model="savings[b.id]!.type" class="field">
-            <option value="contribution">Add to savings</option>
-            <option value="withdrawal">Withdraw</option>
-          </select>
-          <label class="grid gap-1">Amount <input v-model="savings[b.id]!.amount" :name="`saving-${b.id}`" class="field block w-28"></label>
-          <label class="grid gap-1">Date <input v-model="savings[b.id]!.occurredOn" type="date" required class="field block"></label>
-          <UButton type="submit" size="lg">Record</UButton>
-        </form>
-      </div>
 
       <div v-if="!b.isFallback" class="mt-6 border-t-2 border-sage-deep pt-5">
         <h3 class="font-display text-lg">Subcategories <span class="font-sans text-sm text-moss">(labels only, no budgets)</span></h3>
