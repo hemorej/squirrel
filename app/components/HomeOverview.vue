@@ -37,11 +37,11 @@ const attention = computed(() => {
   for (const b of active.value) {
     if (b.spend && (b.spend.availableCents <= 0 ? b.spend.spentCents > 0 : b.spend.spentCents > b.spend.availableCents)) {
       const over = b.spend.spentCents - b.spend.availableCents
-      items.push({ key: `o${b.id}`, icon: 'i-heroicons-exclamation-triangle', tone: 'bg-tomato-tint text-tomato-text', title: `${b.name} is ${dollars(over)} over`, detail: `Budget ${dollars(b.spend.availableCents)}, used ${dollars(b.spend.spentCents)}`, to: '/budgets', action: 'Open budget' })
+      items.push({ key: `o${b.id}`, icon: 'i-heroicons-exclamation-triangle', tone: 'bg-tomato-tint text-tomato-text', title: `${b.name} is ${dollars(over)} over`, detail: `Budget ${dollars(b.spend.availableCents)}, used ${dollars(b.spend.spentCents)}`, to: `/budgets#budget-${b.id}`, action: 'Open budget' })
     }
     if (b.savings && b.savings.targetCents > 0) {
       const gap = Math.round(b.savings.targetCents * elapsedPercent('yearly', today.value) / 100) - b.savings.progressCents
-      if (gap > b.savings.targetCents * 0.1) items.push({ key: `s${b.id}`, icon: 'i-heroicons-arrow-trending-down', tone: 'bg-pumpkin-tint text-pumpkin-text', title: `${b.name} is ${dollars(gap)} behind pace`, detail: `${dollars(b.savings.progressCents)} saved, about ${dollars(b.savings.progressCents + gap)} expected by now`, to: '/budgets', action: 'Open budget' })
+      if (gap > b.savings.targetCents * 0.1) items.push({ key: `s${b.id}`, icon: 'i-heroicons-arrow-trending-down', tone: 'bg-pumpkin-tint text-pumpkin-text', title: `${b.name} is ${dollars(gap)} behind pace`, detail: `${dollars(b.savings.progressCents)} saved, about ${dollars(b.savings.progressCents + gap)} expected by now`, to: `/budgets#budget-${b.id}`, action: 'Open budget' })
     }
   }
   return items
