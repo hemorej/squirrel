@@ -158,8 +158,11 @@ watch(() => route.hash, reveal)
       <summary class="cursor-pointer list-none rounded-2xl px-6 py-4 sm:px-8 [&::-webkit-details-marker]:hidden">
         <div v-for="x in [summary(b)]" :key="b.id" class="grid gap-2">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h2 class="text-2xl">{{ b.name }}</h2>
-            <StatusChip v-if="!b.isFallback" :status="x.status" />
+            <!-- A shared minimum width lines up the pills' right edges from box to box. -->
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 sm:min-w-92">
+              <h2 class="text-2xl">{{ b.name }}</h2>
+              <StatusChip v-if="!b.isFallback" :status="x.status" class="sm:ml-auto" />
+            </div>
             <p class="ml-auto"><span class="num text-2xl">{{ formatCents(x.cents) }}</span> <span class="text-moss">{{ x.text }}</span></p>
             <UIcon name="i-heroicons-chevron-down" class="size-5 shrink-0 group-open:rotate-180" />
           </div>
